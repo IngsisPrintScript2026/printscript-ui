@@ -33,6 +33,8 @@ export type Snippet = CreateSnippet & {
 type SnippetStatus = {
   compliance: CompilationEnum;
   author: string;
+  // Lint rules broken in the last lint (only loaded in the snippet detail)
+  lintViolations?: string[];
 }
 export type PaginatedSnippets = Pagination & {
   snippets: Snippet[]

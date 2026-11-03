@@ -26,6 +26,7 @@ import {
     BackendPaginatedSnippets,
     BackendSnippetListItem
 } from './backend';
+import {InteractiveEvents} from './interactive';
 
 const API_PREFIX: string = import.meta.env.VITE_API_PREFIX ?? '';
 
@@ -56,8 +57,8 @@ export class RealSnippetOperations implements SnippetOperations {
 
         return {
             page: response.page,
-            page_size: response.pageSize,
-            count: response.total,
+            page_size: response.page_size,
+            count: response.count,
             snippets: response.snippets.map(s => this.adaptBackendSnippet(s))
         };
     }
@@ -137,10 +138,11 @@ export class RealSnippetOperations implements SnippetOperations {
         backend: BackendSnippetListItem
     ): Snippet {
 
+        const status = backend.status ?? backend.lintStatus;
         const compliance: CompilationEnum =
-            backend.status === "PASSED" ? "COMPILE" :
-                backend.status === "FAILED" ? "NOT COMPILE" :
-                    backend.status === "PENDING" ? "PENDING" :
+            status === "PASSED" ? "COMPILE" :
+                status === "FAILED" ? "NOT COMPILE" :
+                    status === "PENDING" ? "PENDING" :
                         "NOT CHECKED";
 
         return {
@@ -151,7 +153,8 @@ export class RealSnippetOperations implements SnippetOperations {
             language: backend.language,
             extension: backend.language === "printscript" ? "pisp" : "txt",
             compliance,
-            author: backend.author
+            author: backend.author ?? backend.owner ?? "",
+            lintViolations: backend.lintViolations ?? []
         };
     }
 
@@ -343,5 +346,21 @@ export class RealSnippetOperations implements SnippetOperations {
             `${API_PREFIX}/snippet/${snippetId}/download`,
             { version }
         );
+    }
+
+    // ------------------------------------------------------------
+    // INTERACTIVE EXECUTION (US #10)
+    // ------------------------------------------------------------
+
+    async startInteractive(snippetId: string, envs: Record<string, string>): Promise<{ sessionId: string }> {
+        return httpClient.post<{ sessionId: string }>(`${API_PREFIX}/snippet/${snippetId}/interactive`, {envs});
+    }
+
+    async getInteractiveEvents(sessionId: string, from: number): Promise<InteractiveEvents> {
+        return httpClient.get<InteractiveEvents>(`${API_PREFIX}/snippet/interactive/${sessionId}/events`, {from});
+    }
+
+    async sendInteractiveInput(sessionId: string, value: string, index: number): Promise<void> {
+        await httpClient.post(`${API_PREFIX}/snippet/interactive/${sessionId}/input`, {value, index});
     }
 }

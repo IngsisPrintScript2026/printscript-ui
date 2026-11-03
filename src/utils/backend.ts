@@ -13,13 +13,17 @@ export interface BackendSnippetListItem {
     language: string;
     version: string;
     author: string;
-    status: "PASSED" | "FAILED" | "PENDING";
+    status?: "PASSED" | "FAILED" | "PENDING" | "TO_DO";
     content: string;
+    // Only in GET /snippet/{id} (US #6)
+    lintStatus?: "PASSED" | "FAILED" | "PENDING" | "TO_DO";
+    lintViolations?: string[];
+    owner?: string;
 }
 
 export interface BackendPaginatedSnippets {
     page: number;
-    pageSize: number;
-    total: number;
+    page_size: number;
+    count: number;
     snippets: BackendSnippetListItem[];
 }

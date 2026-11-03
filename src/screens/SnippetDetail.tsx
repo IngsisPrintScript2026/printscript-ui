@@ -43,6 +43,7 @@ import { TestSnippetModal } from "../components/snippet-test/TestSnippetModal.ts
 import { DeleteConfirmationModal } from "../components/snippet-detail/DeleteConfirmationModal.tsx";
 import { SnippetExecution } from "./SnippetExecution.tsx";
 import { queryClient } from "../App.tsx";
+import { errorMessage } from "../utils/httpClient";
 
 type SnippetDetailProps = {
     id: string;
@@ -78,6 +79,7 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const [openDelete, setOpenDelete] = useState(false);
     const [runSnippet, setRunSnippet] = useState(false);
     const [openDownload, setOpenDownload] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
 
     const { data: snippet, isLoading } = useGetSnippetById(id);
     const { mutate: shareSnippet, isLoading: loadingShare } = useShareSnippet();
@@ -183,7 +185,8 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                 data-testid="snippet-save-button"
                                 color="primary"
                                 disabled={saving || snippet?.content === code}
-                                onClick={() =>
+                                onClick={() => {
+                                    setSaveError(null);
                                     updateSnippet({
                                         id,
                                         updateSnippet: {
@@ -192,8 +195,11 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                             version: snippet?.version ?? "",
                                             content: code
                                         }
-                                    })
-                                }
+                                    }, {
+                                        // Invalid update (422): the snippet is not changed
+                                        onError: (err) => setSaveError(errorMessage(err, "Could not save the snippet"))
+                                    });
+                                }}
                             >
                                 <Save />
                             </IconButton>
@@ -208,6 +214,12 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             </IconButton>
                         </Tooltip>
                     </Box>
+
+                    {saveError && (
+                        <Alert severity="error" sx={{ mb: 1, whiteSpace: "pre-wrap" }} data-testid="snippet-save-error">
+                            {saveError}
+                        </Alert>
+                    )}
 
                     {/* CODE EDITOR */}
                     <Bòx
@@ -232,6 +244,26 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             }}
                         />
                     </Bòx>
+
+                    {/* LINT RESULT (US #6) */}
+                    <Box mt={2} data-testid="snippet-lint-result">
+                        {snippet?.compliance === "COMPILE" && (
+                            <Alert severity="success">Passes all lint rules</Alert>
+                        )}
+                        {snippet?.compliance === "PENDING" && (
+                            <Alert severity="info">Lint in progress...</Alert>
+                        )}
+                        {snippet?.compliance === "NOT COMPILE" && (
+                            <Alert severity="warning">
+                                Broken lint rules:
+                                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                                    {(snippet.lintViolations ?? []).map((violation, i) => (
+                                        <li key={i}>{violation}</li>
+                                    ))}
+                                </ul>
+                            </Alert>
+                        )}
+                    </Box>
 
                     {/* OUTPUT */}
                     <Box mt={2}>

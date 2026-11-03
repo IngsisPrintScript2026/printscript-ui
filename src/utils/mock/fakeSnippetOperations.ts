@@ -1,3 +1,4 @@
+import {InteractiveEvent, InteractiveEvents} from '../interactive';
 import {SnippetOperations} from '../snippetOperations'
 import {FakeSnippetStore} from './fakeSnippetStore'
 import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from '../snippet'
@@ -157,5 +158,37 @@ export class FakeSnippetOperations implements SnippetOperations {
     return new Promise(resolve => {
       setTimeout(() => resolve(), DELAY)
     })
+  }
+
+  // Mock of the interactive execution: one prompt, then echoes the input.
+  private mockInputs: Record<string, string[]> = {}
+
+  startInteractive(snippetId: string): Promise<{ sessionId: string }> {
+    const sessionId = `mock-${snippetId}-${Date.now()}`
+    this.mockInputs[sessionId] = []
+    return Promise.resolve({sessionId})
+  }
+
+  getInteractiveEvents(sessionId: string, from: number): Promise<InteractiveEvents> {
+    const inputs = this.mockInputs[sessionId] ?? []
+    const all: InteractiveEvent[] = [
+      {seq: 0, type: "OUTPUT", text: "Name:", errors: []},
+      {seq: 1, type: "INPUT_REQUEST", text: "Name:", errors: []},
+    ]
+    if (inputs.length > 0) {
+      all.push({seq: 2, type: "OUTPUT", text: `Hi ${inputs[0]}`, errors: []})
+      all.push({seq: 3, type: "FINISHED", text: null, errors: []})
+    }
+    const events = all.filter(e => e.seq >= from)
+    return new Promise(resolve => setTimeout(() => resolve({
+      events, next: from + events.length, finished: inputs.length > 0
+    }), DELAY))
+  }
+
+  sendInteractiveInput(sessionId: string, value: string, index: number): Promise<void> {
+    const inputs = this.mockInputs[sessionId] ?? []
+    if (index === inputs.length) inputs.push(value)
+    this.mockInputs[sessionId] = inputs
+    return Promise.resolve()
   }
 }

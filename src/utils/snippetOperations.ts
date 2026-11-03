@@ -5,8 +5,10 @@ import {TestCaseResult} from "./queries.tsx";
 import {FileType} from "../types/FileType.ts";
 import {Rule} from "../types/Rule.ts";
 import {RunSnippetResponse} from "./adapters/dataAdapters.ts";
+import {InteractiveApi} from "./interactive.ts";
 
-export interface SnippetOperations {
+/** Includes the interactive execution operations (US #10). */
+export interface SnippetOperations extends InteractiveApi {
   listSnippetDescriptors(page: number,pageSize: number,sippetName?: string): Promise<PaginatedSnippets>
 
   createSnippet(createSnippet: CreateSnippet): Promise<Snippet>

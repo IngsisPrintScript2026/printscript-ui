@@ -1,4 +1,5 @@
 import {
+    Alert,
     Box,
     Button,
     capitalize,
@@ -22,6 +23,7 @@ import { CreateSnippet, CreateSnippetWithLang } from "../../utils/snippet";
 import { ModalWrapper } from "../common/ModalWrapper";
 import { useCreateSnippet, useGetFileTypes } from "../../utils/queries";
 import { queryClient } from "../../App";
+import { errorMessage } from "../../utils/httpClient";
 
 type AddSnippetModalProps = {
     open: boolean;
@@ -38,6 +40,7 @@ export const AddSnippetModal = ({
     const [code, setCode] = useState(defaultSnippet?.content ?? "");
     const [snippetName, setSnippetName] = useState(defaultSnippet?.name ?? "");
     const [snippetVersion, setSnippetVersion] = useState(defaultSnippet?.version ?? "");
+    const [error, setError] = useState<string | null>(null);
 
     const { mutateAsync: createSnippet, isLoading } = useCreateSnippet({
         onSuccess: () => queryClient.invalidateQueries(["listSnippets"]),
@@ -55,8 +58,14 @@ export const AddSnippetModal = ({
                 fileTypes?.find(f => f.language === language)?.extension ?? "prs",
         };
 
-        await createSnippet(newSnippet);
-        onClose();
+        setError(null);
+        try {
+            await createSnippet(newSnippet);
+            onClose();
+        } catch (err) {
+            // Invalid snippet (422): keep the modal open and show the rule, line and column
+            setError(errorMessage(err, "Could not create the snippet"));
+        }
     };
 
     useEffect(() => {
@@ -86,6 +95,12 @@ export const AddSnippetModal = ({
                     Save Snippet
                 </Button>
             </Box>
+
+            {error && (
+                <Alert severity="error" sx={{ mt: 2, whiteSpace: "pre-wrap" }} data-testid="snippet-create-error">
+                    {error}
+                </Alert>
+            )}
 
             {/* FORM */}
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2 }}>

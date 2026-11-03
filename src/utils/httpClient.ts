@@ -166,3 +166,18 @@ export class HttpClient {
 export const httpClient = new HttpClient(import.meta.env.VITE_API_BASE_URL);
 export const httpUserClient = new HttpClient(import.meta.env.VITE_API_USER_BASE_URL);
 
+
+/**
+ * Message to show the user for a failed request. The backend sends the parser
+ * error (rule, line and column) in `error` when a snippet is rejected (422).
+ */
+export const errorMessage = (err: unknown, fallback = "Something went wrong"): string => {
+  const data = (err as HttpError | undefined)?.data;
+  if (data && typeof data === "object" && typeof data.error === "string" && data.error) {
+    return data.error;
+  }
+  if (typeof data === "string" && data.trim()) {
+    return data;
+  }
+  return (err as HttpError | undefined)?.message ?? fallback;
+};
