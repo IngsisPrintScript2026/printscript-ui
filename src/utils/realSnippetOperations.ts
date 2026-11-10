@@ -313,9 +313,11 @@ export class RealSnippetOperations implements SnippetOperations {
             { snippetId }
         );
 
-        if (status === 'VALID') {
-            const snip = await this.getSnippetById(snippetId);
-            return snip?.content ?? '';
+        // The backend answers with a SnippetStatus; the formatted content is a
+        // separate asset, served by the download endpoint.
+        if (status === 'PASSED') {
+            const formatted = await this.downloadSnippet(snippetId, 'formatted');
+            return formatted.text();
         }
         return '';
     }
