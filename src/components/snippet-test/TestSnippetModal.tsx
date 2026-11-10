@@ -1,7 +1,7 @@
 import { Box, Divider, Tab, Tabs, Typography } from "@mui/material";
 import { ModalWrapper } from "../common/ModalWrapper.tsx";
 import {SyntheticEvent, useEffect, useState} from "react";
-import { AddRounded } from "@mui/icons-material";
+import { AddRounded, CheckCircleOutline, ErrorOutline, HourglassEmpty } from "@mui/icons-material";
 import {
     useGetTestCases,
     usePostTestCase,
@@ -9,7 +9,21 @@ import {
     useUpdateTestCase
 } from "../../utils/queries.tsx";
 import { TabPanel } from "./TabPanel.tsx";
-import {TestCase} from "../../types/TestCase.ts";
+import {TestCase, TestCaseStatus} from "../../types/TestCase.ts";
+
+/** Result of the last automatic run of the test (US #16). */
+const testStatusIcon = (status?: TestCaseStatus) => {
+    switch (status) {
+        case "PASSED":
+            return <CheckCircleOutline fontSize="small" color="success" titleAccess="Last automatic run passed" />;
+        case "FAILED":
+            return <ErrorOutline fontSize="small" color="error" titleAccess="Last automatic run failed" />;
+        case "PENDING":
+            return <HourglassEmpty fontSize="small" color="disabled" titleAccess="Automatic run pending" />;
+        default:
+            return undefined;
+    }
+};
 
 type Props = {
     open: boolean;
@@ -50,7 +64,14 @@ export const TestSnippetModal = ({ open, onClose, snippetId }: Props) => {
                     sx={{ borderRight: 1, borderColor: "divider" }}
                 >
                     {testCases.map((t, i) => (
-                        <Tab key={t.testId} label={t.name} value={i} />
+                        <Tab
+                            key={t.testId}
+                            value={i}
+                            label={t.name}
+                            icon={testStatusIcon(t.status)}
+                            iconPosition="end"
+                            sx={{ minHeight: 48 }}
+                        />
                     ))}
                     <Tab icon={<AddRounded />} value={testCases.length} />
                 </Tabs>

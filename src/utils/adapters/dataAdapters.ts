@@ -1,7 +1,7 @@
 import { Snippet, CompilationEnum } from '../snippet';
 import { FileType } from '../../types/FileType';
 import { Rule } from '../../types/Rule';
-import { TestCase } from '../../types/TestCase';
+import { TestCase, TestCaseStatus } from '../../types/TestCase';
 
 
 export interface BackendSnippet {
@@ -45,6 +45,7 @@ export interface BackendTestCase {
   inputs: string[];
   outputs: string[];
   envs: Record<string, string>;
+  status?: TestCaseStatus | null;
 }
 
 function mapComplianceEnum(
@@ -127,7 +128,8 @@ export function adaptBackendTestCaseToUI(b: BackendTestCase): TestCase {
     name: b.name,
     inputs: b.inputs ?? [],
     expectedOutputs: b.outputs ?? [],
-    envs: b.envs ?? {}
+    envs: b.envs ?? {},
+    status: b.status ?? undefined
   };
 }
 
