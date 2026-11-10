@@ -6,6 +6,7 @@ import {
     CreateSnippet,
     PaginatedSnippets,
     Snippet,
+    SnippetListFilters,
     UpdateSnippet
 } from './snippet';
 
@@ -45,10 +46,18 @@ export class RealSnippetOperations implements SnippetOperations {
     async listSnippetDescriptors(
         page: number,
         pageSize: number,
-        snippetName?: string
+        filters?: SnippetListFilters
     ): Promise<PaginatedSnippets> {
 
-        const body = snippetName ? { name: snippetName } : {};
+        // US #5: the backend filters and sorts; empty filters are not sent.
+        const body = {
+            name: filters?.name || undefined,
+            language: filters?.language || undefined,
+            compliance: filters?.compliance || undefined,
+            property: filters?.property,
+            sortBy: filters?.sortBy,
+            order: filters?.order
+        };
 
         const response = await httpClient.post<BackendPaginatedSnippets>(
             `${API_PREFIX}/snippet/filter?page=${page}&page_size=${pageSize}`,

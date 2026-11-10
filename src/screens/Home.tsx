@@ -8,21 +8,23 @@ import {useGetSnippets} from "../utils/queries.tsx";
 import {usePaginationContext} from "../contexts/paginationContext.tsx";
 import useDebounce from "../hooks/useDebounce.ts";
 import { useAuth0 } from "@auth0/auth0-react";
+import {DEFAULT_SNIPPET_FILTERS, SnippetListFilters} from "../utils/snippet.ts";
 
 const HomeScreen = () => {
   const {id: paramsId} = useParams<{ id: string }>();
   const [searchTerm, setSearchTerm] = useState('');
-  const [snippetName, setSnippetName] = useState('');
+  const [filters, setFilters] = useState<SnippetListFilters>(DEFAULT_SNIPPET_FILTERS);
   const [snippetId, setSnippetId] = useState<string | null>(null)
-  const {page, page_size, count, handleChangeCount} = usePaginationContext()
-  const {data, isLoading} = useGetSnippets(page, page_size, snippetName)
+  const {page, page_size, count, handleChangeCount, handleGoToPage} = usePaginationContext()
+  const {data, isLoading} = useGetSnippets(page, page_size, filters)
   const { logout } = useAuth0();
 
     useEffect(() => {
-    if (data?.count && data.count != count) {
+    // Also when the filters leave no snippets (count 0).
+    if (data && data.count != count) {
       handleChangeCount(data.count)
     }
-  }, [count, data?.count, handleChangeCount]);
+  }, [count, data, handleChangeCount]);
 
 
   useEffect(() => {
@@ -33,11 +35,15 @@ const HomeScreen = () => {
 
   const handleCloseModal = () => setSnippetId(null)
 
+  // A different filter or order is a different list: back to the first page.
+  const handleChangeFilters = (changes: Partial<SnippetListFilters>) => {
+    setFilters(current => ({...current, ...changes}));
+    handleGoToPage(0);
+  };
+
   // DeBounce Function
   useDebounce(() => {
-        setSnippetName(
-            searchTerm
-        );
+        handleChangeFilters({name: searchTerm || undefined});
       }, [searchTerm], 800
   );
 
@@ -61,7 +67,8 @@ const HomeScreen = () => {
               </Button>
           </div>
         <SnippetTable loading={isLoading} handleClickSnippet={setSnippetId} snippets={data?.snippets}
-                      handleSearchSnippet={handleSearchSnippet}/>
+                      handleSearchSnippet={handleSearchSnippet}
+                      filters={filters} handleChangeFilters={handleChangeFilters}/>
           <Drawer
               open={!!snippetId}
               anchor="right"

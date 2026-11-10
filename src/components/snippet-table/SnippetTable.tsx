@@ -11,7 +11,9 @@ import {
   TableCell,
   TableHead,
   TablePagination,
-  TableRow
+  TableRow,
+  TableSortLabel,
+  TextField
 } from "@mui/material";
 
 import {AddSnippetModal} from "./AddSnippetModal";
@@ -21,7 +23,11 @@ import {LoadingSnippetRow, SnippetRow} from "./SnippetRow";
 import {
   CreateSnippetWithLang,
   getFileLanguage,
-  Snippet
+  Snippet,
+  SnippetComplianceFilter,
+  SnippetListFilters,
+  SnippetProperty,
+  SnippetSortBy
 } from "../../utils/snippet";
 import {usePaginationContext} from "../../contexts/paginationContext";
 import {useSnackbarContext} from "../../contexts/snackbarContext";
@@ -32,13 +38,26 @@ type SnippetTableProps = {
   snippets?: Snippet[];
   loading: boolean;
   handleSearchSnippet: (text: string) => void;
+  filters: SnippetListFilters;
+  handleChangeFilters: (changes: Partial<SnippetListFilters>) => void;
 };
+
+const ALL = "ALL";
+
+const SORTABLE_COLUMNS: { label: string; sortBy?: SnippetSortBy }[] = [
+  { label: "Name", sortBy: "NAME" },
+  { label: "Language", sortBy: "LANGUAGE" },
+  { label: "Author" },
+  { label: "Conformance", sortBy: "COMPLIANCE" }
+];
 
 export const SnippetTable = ({
                                snippets,
                                handleClickSnippet,
                                loading,
-                               handleSearchSnippet
+                               handleSearchSnippet,
+                               filters,
+                               handleChangeFilters
                              }: SnippetTableProps) => {
 
   const [addModalOpened, setAddModalOpened] = useState(false);
@@ -78,6 +97,12 @@ export const SnippetTable = ({
     target.value = "";
   };
 
+  // Clicking the active column flips the order; another column starts ascending.
+  const handleSort = (sortBy: SnippetSortBy) => {
+    const flip = filters.sortBy === sortBy && filters.order === "ASC";
+    handleChangeFilters({ sortBy, order: flip ? "DESC" : "ASC" });
+  };
+
   return (
       <>
         {/* HEADER */}
@@ -95,6 +120,57 @@ export const SnippetTable = ({
             </IconButton>
           </Box>
 
+          {/* FILTERS (US #5) */}
+          <Box display="flex" gap={1} alignItems="center">
+            <TextField
+                select
+                size="small"
+                label="Relation"
+                sx={{ minWidth: 150, background: "white" }}
+                value={filters.property}
+                onChange={e => handleChangeFilters({ property: e.target.value as SnippetProperty })}
+                inputProps={{ "data-testid": "snippet-filter-property" }}
+            >
+              <MenuItem value="BOTH">All</MenuItem>
+              <MenuItem value="OWNER">Created by me</MenuItem>
+              <MenuItem value="SHARED">Shared with me</MenuItem>
+            </TextField>
+
+            <TextField
+                select
+                size="small"
+                label="Language"
+                sx={{ minWidth: 150, background: "white" }}
+                value={filters.language ?? ALL}
+                onChange={e => handleChangeFilters({
+                  language: e.target.value === ALL ? undefined : e.target.value
+                })}
+                inputProps={{ "data-testid": "snippet-filter-language" }}
+            >
+              <MenuItem value={ALL}>All</MenuItem>
+              {(fileTypes ?? []).map(ft => (
+                  <MenuItem key={ft.language} value={ft.language}>{ft.language}</MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+                select
+                size="small"
+                label="Conformance"
+                sx={{ minWidth: 150, background: "white" }}
+                value={filters.compliance ?? ALL}
+                onChange={e => handleChangeFilters({
+                  compliance: e.target.value === ALL ? undefined : e.target.value as SnippetComplianceFilter
+                })}
+                inputProps={{ "data-testid": "snippet-filter-compliance" }}
+            >
+              <MenuItem value={ALL}>All</MenuItem>
+              <MenuItem value="PASSED">Valid</MenuItem>
+              <MenuItem value="FAILED">Invalid</MenuItem>
+              <MenuItem value="PENDING">Pending</MenuItem>
+            </TextField>
+          </Box>
+
           {/* ADD BUTTON */}
           <Button
               ref={popoverRef}
@@ -110,10 +186,25 @@ export const SnippetTable = ({
         <Table sx={{ borderSpacing: "0 10px", borderCollapse: "separate" }}>
           <TableHead>
             <TableRow>
-              <StyledCell>Name</StyledCell>
-              <StyledCell>Language</StyledCell>
-              <StyledCell>Author</StyledCell>
-              <StyledCell>Conformance</StyledCell>
+              {SORTABLE_COLUMNS.map(({ label, sortBy }) => (
+                  <StyledCell
+                      key={label}
+                      sortDirection={sortBy && filters.sortBy === sortBy
+                          ? (filters.order === "ASC" ? "asc" : "desc")
+                          : false}
+                  >
+                    {sortBy ? (
+                        <TableSortLabel
+                            active={filters.sortBy === sortBy}
+                            direction={filters.sortBy === sortBy && filters.order === "DESC" ? "desc" : "asc"}
+                            onClick={() => handleSort(sortBy)}
+                            data-testid={`snippet-sort-${sortBy.toLowerCase()}`}
+                        >
+                          {label}
+                        </TableSortLabel>
+                    ) : label}
+                  </StyledCell>
+              ))}
             </TableRow>
           </TableHead>
 

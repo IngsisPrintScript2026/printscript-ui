@@ -44,13 +44,22 @@ export const getFileLanguage = (fileTypes: FileType[], fileExt?: string) => {
   return fileExt && fileTypes?.find(x => x.extension == fileExt)
 }
 
-export type SnippetFilters = {
-    page: number
-    page_size: number
+/** US #5: what the list can be filtered and sorted by. */
+export type SnippetSortBy = 'NAME' | 'LANGUAGE' | 'COMPLIANCE'
+export type SnippetOrder = 'ASC' | 'DESC'
+export type SnippetComplianceFilter = 'PASSED' | 'FAILED' | 'PENDING'
+
+export type SnippetListFilters = {
     name?: string
     language?: string
-    compliance?: 'valid' | 'invalid'
-    property?: 'OWNER' | 'SHARED' | 'BOTH'
-    sortBy?: 'NAME' | 'LANGUAGE' | 'VALID'
-    order?: 'ASC' | 'DESC'
+    compliance?: SnippetComplianceFilter
+    property: SnippetProperty
+    sortBy: SnippetSortBy
+    order: SnippetOrder
+}
+
+export const DEFAULT_SNIPPET_FILTERS: SnippetListFilters = {
+    property: 'BOTH',
+    sortBy: 'NAME',
+    order: 'ASC'
 }
