@@ -4,13 +4,14 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
   Divider,
+  FormControlLabel,
+  FormGroup,
   IconButton,
   List,
   ListItem,
   ListItemText,
-  MenuItem,
-  Select,
   Switch,
   TextField,
   Tooltip,
@@ -68,33 +69,39 @@ const RulesList = ({ title, type, queryKey, query, useSave }: RulesListProps) =>
 
   const activeCount = rules.filter(r => r.isActive).length;
 
+  /** One checkbox per allowed value; checking one unchecks the others. */
+  const choiceControl = (rule: Rule, choices: string[]) => (
+      <FormGroup row>
+        {choices.map(choice => (
+            <FormControlLabel
+                key={choice}
+                label={choice}
+                disabled={!rule.isActive}
+                control={
+                  <Checkbox
+                      size="small"
+                      checked={String(rule.value ?? '') === choice}
+                      inputProps={{ 'aria-label': `${rule.name} = ${choice}` }}
+                      onChange={() => update(rule.id, { value: choice })}
+                  />
+                }
+            />
+        ))}
+      </FormGroup>
+  );
+
   const valueControl = (rule: Rule) => {
-    const value = String(rule.value ?? '');
-    const common = { size: 'small' as const, disabled: !rule.isActive, sx: { minWidth: 120 } };
-    switch (rule.kind) {
-      case 'BOOLEAN':
-        return (
-            <Select {...common} value={value} onChange={e => update(rule.id, { value: e.target.value })}>
-              <MenuItem value="true">sí</MenuItem>
-              <MenuItem value="false">no</MenuItem>
-            </Select>
-        );
-      case 'OPTION':
-        return (
-            <Select {...common} value={value} onChange={e => update(rule.id, { value: e.target.value })}>
-              {(rule.options ?? []).map(o => <MenuItem key={o} value={o}>{o}</MenuItem>)}
-            </Select>
-        );
-      case 'NUMBER':
-        return (
-            <TextField {...common} type="number" value={value} inputProps={{ min: 0, max: 99 }}
-                       onChange={e => update(rule.id, { value: e.target.value })} />
-        );
-      default:
-        return (
-            <TextField {...common} value={value} onChange={e => update(rule.id, { value: e.target.value })} />
-        );
+    const options = rule.options ?? [];
+    if (rule.kind === 'BOOLEAN') return choiceControl(rule, ['true', 'false']);
+    if (rule.kind === 'OPTION' || (rule.kind === 'NUMBER' && options.length > 0)) {
+      return choiceControl(rule, options);
     }
+    const common = { size: 'small' as const, disabled: !rule.isActive, sx: { width: 120 } };
+    return rule.kind === 'NUMBER'
+        ? <TextField {...common} type="number" value={String(rule.value ?? '')} inputProps={{ min: 0, max: 99 }}
+                     onChange={e => update(rule.id, { value: e.target.value })} />
+        : <TextField {...common} value={String(rule.value ?? '')}
+                     onChange={e => update(rule.id, { value: e.target.value })} />;
   };
 
   return (
