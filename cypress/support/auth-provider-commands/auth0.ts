@@ -22,7 +22,8 @@ export function loginViaAuth0Ui(username: string, password: string) {
                         .clear()
                         .type(password, { log: false });
 
-                    cy.contains("button", /continue|log in/i).click();
+                    // Universal Login renders a hidden duplicate submit button.
+                    cy.get('button[type="submit"][name="action"]:visible').first().click();
                 }
             );
 

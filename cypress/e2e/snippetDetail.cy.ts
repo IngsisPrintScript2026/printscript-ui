@@ -17,7 +17,7 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
     cy.intercept('POST', '**/snippet/filter*').as('getSnippets');
     cy.intercept('GET', '**/snippet/*').as('getSnippetById');
     cy.intercept('PUT', '**/snippet/*/share').as('shareSnippet');
-    cy.intercept('POST', '**/snippet/*/execute').as('runSnippet');
+    cy.intercept('POST', '**/snippet/*/interactive').as('runSnippet');
     cy.intercept('GET', '**/rules/format*').as('formatSnippet');
     cy.intercept('PUT', '**/snippet/*/update/text').as('saveSnippet');
     cy.intercept('DELETE', '**/snippet/*').as('deleteSnippet');
