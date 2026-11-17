@@ -1,6 +1,6 @@
 import { Snippet, CompilationEnum } from '../snippet';
 import { FileType } from '../../types/FileType';
-import { Rule } from '../../types/Rule';
+import { Rule, RuleKind} from '../../types/Rule';
 import { TestCase, TestCaseStatus } from '../../types/TestCase';
 
 
@@ -34,8 +34,14 @@ export type ExecSnippetInput = {
 export interface BackendRule {
   id: string;
   name: string;
-  enabled: boolean;
+  active?: boolean;
+  /** Older backends called it enabled. */
+  enabled?: boolean;
   value?: string | number;
+  kind?: RuleKind;
+  options?: string[];
+  description?: string | null;
+  custom?: boolean;
 }
 
 export interface BackendTestCase {
@@ -115,8 +121,12 @@ export function adaptBackendRuleToUI(backendRule: BackendRule): Rule {
   return {
     id: backendRule.id,
     name: backendRule.name,
-    isActive: backendRule.enabled,
-    value: backendRule.value,
+    isActive: backendRule.active ?? backendRule.enabled ?? false,
+    value: backendRule.value === undefined ? undefined : String(backendRule.value),
+    kind: backendRule.kind,
+    options: backendRule.options ?? [],
+    description: backendRule.description,
+    custom: backendRule.custom ?? false,
   };
 }
 

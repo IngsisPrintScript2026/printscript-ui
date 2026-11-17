@@ -14,10 +14,11 @@ import { PaginatedUsers } from './users';
 import { TestCase } from '../types/TestCase';
 import { TestCaseResult } from './queries';
 import { FileType } from '../types/FileType';
-import { Rule } from '../types/Rule';
+import { Rule, RuleType } from '../types/Rule';
 
 import {
     adaptBackendRuleToUI,
+    BackendRule,
     adaptBackendTestCaseToUI,
     BackendTestCase,
     RunSnippetResponse
@@ -284,7 +285,8 @@ export class RealSnippetOperations implements SnippetOperations {
     async modifyFormatRule(rules: Rule[]): Promise<Rule[]> {
         const payload = rules.map(rule => ({
             ruleId: rule.id,
-            value: String(rule.value ?? '')
+            value: String(rule.value ?? ''),
+            active: rule.isActive
         }));
 
         return httpClient.put<Rule[]>(
@@ -296,13 +298,24 @@ export class RealSnippetOperations implements SnippetOperations {
     async modifyLintingRule(rules: Rule[]): Promise<Rule[]> {
         const payload = rules.map(rule => ({
             ruleId: rule.id,
-            value: String(rule.value ?? '')
+            value: String(rule.value ?? ''),
+            active: rule.isActive
         }));
 
         return httpClient.put<Rule[]>(
             `${API_PREFIX}/rules/update`,
             payload
         );
+    }
+
+    async createRule(type: RuleType, name: string, value: string): Promise<Rule> {
+        const query = new URLSearchParams({ name, value, type }).toString();
+        const created = await httpClient.post<BackendRule>(`${API_PREFIX}/rules?${query}`, {});
+        return adaptBackendRuleToUI(created);
+    }
+
+    async deleteRule(id: string): Promise<void> {
+        await httpClient.delete(`${API_PREFIX}/rules/${id}`);
     }
 
     async initializeRules(): Promise<void> {

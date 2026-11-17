@@ -7,7 +7,7 @@ import {PaginatedUsers} from "../users.ts";
 import {TestCase} from "../../types/TestCase.ts";
 import {TestCaseResult} from "../queries.tsx";
 import {FileType} from "../../types/FileType.ts";
-import {Rule} from "../../types/Rule.ts";
+import {Rule, RuleType} from "../../types/Rule.ts";
 
 const DELAY: number = 1000
 
@@ -151,6 +151,18 @@ export class FakeSnippetOperations implements SnippetOperations {
           errors: []
         })
       }, DELAY)
+    })
+  }
+
+  createRule(_type: RuleType, name: string, value: string): Promise<Rule> {
+    return new Promise(resolve => {
+      setTimeout(() => resolve({ id: crypto.randomUUID(), name, value, isActive: true, kind: 'TEXT', custom: true }), DELAY)
+    })
+  }
+
+  deleteRule(): Promise<void> {
+    return new Promise(resolve => {
+      setTimeout(() => resolve(), DELAY)
     })
   }
 

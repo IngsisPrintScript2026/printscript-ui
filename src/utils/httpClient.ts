@@ -60,12 +60,12 @@ export class HttpClient {
         message: `HTTP Error: ${response.status} ${response.statusText}`,
       };
 
-      // Clonar el response antes de leerlo para no consumir el stream
-      const clonedResponse = response.clone();
+      // The body can be read only once: read it as text, then try JSON.
+      const body = await response.text();
       try {
-        error.data = await clonedResponse.json();
+        error.data = JSON.parse(body);
       } catch {
-        error.data = await clonedResponse.text();
+        error.data = body;
       }
 
       throw error;

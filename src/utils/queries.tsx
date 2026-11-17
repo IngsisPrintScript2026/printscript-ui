@@ -5,11 +5,12 @@ import {PaginatedUsers} from "./users.ts";
 // import {FakeSnippetOperations} from "./mock/fakeSnippetOperations.ts";
 import {TestCase} from "../types/TestCase.ts";
 import {FileType} from "../types/FileType.ts";
-import {Rule} from "../types/Rule.ts";
+import {Rule, RuleType} from "../types/Rule.ts";
 import { RealSnippetOperations } from './realSnippetOperations.ts';
 import {useAuth0} from "@auth0/auth0-react";
 import {queryClient} from "../App.tsx";
 import {ExecSnippetInput} from "./adapters/dataAdapters.ts";
+import {HttpError} from "./httpClient.ts";
 // import {useEffect} from "react";
 
 
@@ -185,6 +186,22 @@ export const useModifyLintingRules = ({ onSuccess }: { onSuccess: () => void }) 
   const snippetOperations = useSnippetsOperations();
   return useMutation<Rule[], Error, Rule[]>(
       rules => snippetOperations.modifyLintingRule(rules),
+      { onSuccess }
+  );
+};
+
+export const useCreateRule = ({ onSuccess }: { onSuccess?: () => void } = {}) => {
+  const snippetOperations = useSnippetsOperations();
+  return useMutation<Rule, HttpError, { type: RuleType, name: string, value: string }>(
+      ({ type, name, value }) => snippetOperations.createRule(type, name, value),
+      { onSuccess }
+  );
+};
+
+export const useDeleteRule = ({ onSuccess }: { onSuccess?: () => void } = {}) => {
+  const snippetOperations = useSnippetsOperations();
+  return useMutation<void, HttpError, string>(
+      id => snippetOperations.deleteRule(id),
       { onSuccess }
   );
 };

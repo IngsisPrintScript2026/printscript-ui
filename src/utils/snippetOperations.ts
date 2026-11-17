@@ -3,7 +3,7 @@ import {PaginatedUsers} from "./users.ts";
 import {TestCase} from "../types/TestCase.ts";
 import {TestCaseResult} from "./queries.tsx";
 import {FileType} from "../types/FileType.ts";
-import {Rule} from "../types/Rule.ts";
+import {Rule, RuleType} from "../types/Rule.ts";
 import {RunSnippetResponse} from "./adapters/dataAdapters.ts";
 import {InteractiveApi} from "./interactive.ts";
 
@@ -43,6 +43,12 @@ export interface SnippetOperations extends InteractiveApi {
   modifyFormatRule(newRules: Rule[]): Promise<Rule[]>
 
   modifyLintingRule(newRules: Rule[]): Promise<Rule[]>
+
+  /** Adds a rule PrintScript understands that is not in the list (any config key). */
+  createRule(type: RuleType, name: string, value: string): Promise<Rule>
+
+  /** Deletes a rule the user added; built-in rules are deactivated instead. */
+  deleteRule(id: string): Promise<void>
 
   execSnippet(snippetId: string, inputs: string[], envs: Record<string, string>): Promise<RunSnippetResponse>
   //Rule to initialize rules on first load
