@@ -68,17 +68,25 @@ describe('Rules (REAL E2E + Auth0)', () => {
 
     ensureActive('line-breaks-before-println');
     ensureActive('enforce-spacing-around-equals');
-    box('line-breaks-before-println = 2').click();
-    box('enforce-spacing-around-equals = false').click();
-    box('enforce-spacing-around-equals = true').should('not.be.checked');
+    // Always pick values different from the saved ones, so the test can be re-run.
+    box('line-breaks-before-println = 2').then(($two) => {
+      const breaks = $two.is(':checked') ? '1' : '2';
+      box('enforce-spacing-around-equals = true').then(($on) => {
+        const spaced = $on.is(':checked') ? 'false' : 'true';
+        const other = spaced === 'true' ? 'false' : 'true';
+        box(`line-breaks-before-println = ${breaks}`).click();
+        box(`enforce-spacing-around-equals = ${spaced}`).click();
+        box(`enforce-spacing-around-equals = ${other}`).should('not.be.checked');
 
-    cy.get('[data-testid="rules-FORMATTING"]').contains('button', 'Guardar').click();
-    cy.wait('@saveRules').its('response.statusCode').should('eq', 200);
+        cy.get('[data-testid="rules-FORMATTING"]').contains('button', 'Guardar').click();
+        cy.wait('@saveRules').its('response.statusCode').should('eq', 200);
 
-    cy.reload();
-    cy.wait('@getRules');
-    box('line-breaks-before-println = 2').should('be.checked');
-    box('line-breaks-before-println = 0').should('not.be.checked');
-    box('enforce-spacing-around-equals = false').should('be.checked');
+        cy.reload();
+        cy.wait('@getRules');
+        box(`line-breaks-before-println = ${breaks}`).should('be.checked');
+        box('line-breaks-before-println = 0').should('not.be.checked');
+        box(`enforce-spacing-around-equals = ${spaced}`).should('be.checked');
+      });
+    });
   });
 });

@@ -71,7 +71,7 @@ it('seed', () => {
   cy.window().then((win) => {
     const key = Object.keys(win.localStorage).find((k) => k.startsWith('@@auth0spajs@@') && !k.includes('@@user@@'))!;
     const headers = { Authorization: `Bearer ${JSON.parse(win.localStorage.getItem(key)!).body.access_token}` };
-    const req = (method: string, url: string, body?: unknown) =>
+    const req = (method: string, url: string, body?: Cypress.RequestBody) =>
       cy.request({ method, url: `${api}${url}`, body, headers, failOnStatusCode: false });
 
     req('POST', '/rules/initialize').then((r) => log.push(`reglas por defecto: ${r.status}`));

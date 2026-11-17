@@ -34,8 +34,9 @@ export const DownloadModal = ({
                     fullWidth
                     size="large"
                     onClick={onDownloadOriginal}
+                    data-testid="download-original"
                 >
-                    Download Snippet
+                    Download original
                 </Button>
 
                 <Button
@@ -48,8 +49,9 @@ export const DownloadModal = ({
                     startIcon={
                         isLoadingFormatted ? <CircularProgress size={20} color="inherit" /> : undefined
                     }
+                    data-testid="download-formatted"
                 >
-                    Download Original
+                    Download formatted
                 </Button>
             </Box>
 

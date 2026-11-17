@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Editor from "react-simple-code-editor";
 import { highlight, languages } from "prismjs";
 import "prismjs/components/prism-clike";
@@ -24,7 +24,8 @@ import {
     PlayArrow,
     Save,
     Share,
-    StopRounded
+    StopRounded,
+    UploadFile
 } from "@mui/icons-material";
 
 import ReadMoreIcon from "@mui/icons-material/ReadMore";
@@ -80,6 +81,7 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const [runSnippet, setRunSnippet] = useState(false);
     const [openDownload, setOpenDownload] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
 
     const { data: snippet, isLoading } = useGetSnippetById(id);
     const { mutate: shareSnippet, isLoading: loadingShare } = useShareSnippet();
@@ -204,6 +206,42 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                 <Save />
                             </IconButton>
                         </Tooltip>
+
+                        {/* US #2: update the snippet from a file (same validation as saving) */}
+                        <Tooltip title="Update from file">
+                            <IconButton
+                                data-testid="snippet-upload-button"
+                                disabled={saving}
+                                onClick={() => fileInput.current?.click()}
+                            >
+                                <UploadFile />
+                            </IconButton>
+                        </Tooltip>
+                        <input
+                            ref={fileInput}
+                            type="file"
+                            hidden
+                            data-testid="snippet-upload-input"
+                            onChange={async e => {
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                if (!file || !snippet) return;
+                                const content = await file.text();
+                                setSaveError(null);
+                                updateSnippet({
+                                    id,
+                                    updateSnippet: {
+                                        name: snippet.name,
+                                        language: snippet.language,
+                                        version: snippet.version,
+                                        content
+                                    }
+                                }, {
+                                    onSuccess: () => setCode(content),
+                                    onError: (err) => setSaveError(errorMessage(err, "Could not update the snippet from the file"))
+                                });
+                            }}
+                        />
 
                         <Tooltip title="Delete snippet">
                             <IconButton
