@@ -44,12 +44,15 @@ describe("Home (REAL E2E + Auth0)", () => {
         .clear({ force: true })
         .type("println(1);", { force: true });
 
+    cy.intercept("POST", "**/snippet/create/**").as("createSnippet");
     cy.get('[data-testid="save-snippet-button"]')
         .should("be.enabled")
         .click();
+    cy.wait("@createSnippet").its("response.statusCode").should("be.lessThan", 300);
 
-    // Buscar
-    cy.get('[data-testid="snippet-search-input"]')
+    // Buscar (desde la home: al crear se abre el detalle del snippet encima)
+    cy.visit("/");
+    cy.get('[data-testid="snippet-search-input"] input')
         .clear()
         .type(name);
 
