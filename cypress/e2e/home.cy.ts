@@ -23,7 +23,7 @@ describe("Home (REAL E2E + Auth0)", () => {
 
     cy.get('[data-testid^="snippet-row-"]', { timeout: 20000 })
         .should("have.length.greaterThan", 0)
-        .and("have.length.lessThan", 10);
+        .and("have.length.at.most", 10); // page_size of the list
   });
 
   it("Can create snippet and find it by name", () => {
