@@ -33,6 +33,10 @@ export const TabPanel = ({
         envs: {}
     });
 
+    // Raw text of the env field. It must not be rebuilt from the parsed envs:
+    // a half-typed pair ("NOM") has no "=" yet and would be wiped on each key.
+    const [envText, setEnvText] = useState("");
+
     const { mutateAsync: testSnippet, data } = useTestSnippet();
 
     useEffect(() => {
@@ -44,26 +48,29 @@ export const TabPanel = ({
             expectedOutputs: test.expectedOutputs,
             envs: test.envs ?? {}
         });
+        setEnvText(Object.entries(test.envs ?? {})
+            .map(([k, v]) => `${k}=${v}`)
+            .join(";"));
     }, [test?.testId]);
 
-    const handleEnvChange = (envString: string) => {
-        const envs: Record<string, string> = {};
+    const handleEnvChange = (text: string) => {
+        setEnvText(text);
 
-        envString
+        const envs: Record<string, string> = {};
+        text
             .split(";")
-            .map(v => v.trim())
+            .map(pair => pair.trim())
             .filter(Boolean)
             .forEach(pair => {
-                const [k, v] = pair.split("=");
-                if (k && v) envs[k.trim()] = v.trim();
+                const eq = pair.indexOf("=");
+                if (eq <= 0) return;
+                const key = pair.slice(0, eq).trim();
+                const val = pair.slice(eq + 1).trim();
+                if (key && val) envs[key] = val;
             });
 
         setTestData(prev => ({ ...prev, envs }));
     };
-
-    const envString = Object.entries(testData.envs ?? {})
-        .map(([k, v]) => `${k}=${v}`)
-        .join(";");
 
     const renderStatus = () => {
         if (!data) return <Chip label="Pending" color="warning" size="small" />;
@@ -109,7 +116,7 @@ export const TabPanel = ({
                         label="Environment Variables"
                         size="small"
                         placeholder="VAR=123;FOO=bar"
-                        value={envString}
+                        value={envText}
                         onChange={e => handleEnvChange(e.target.value)}
                     />
 
