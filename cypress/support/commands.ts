@@ -12,7 +12,8 @@ Cypress.Commands.add(
                     ({ username, password }) => {
                         cy.get('input[name="username"]').type(username);
                         cy.get('input[name="password"]').type(password, { log: false });
-                        cy.contains('button', 'Continue').click();
+                        // Universal Login renders a hidden duplicate submit button.
+                        cy.get('button[type="submit"][name="action"]:visible').first().click();
                     }
                 );
 
