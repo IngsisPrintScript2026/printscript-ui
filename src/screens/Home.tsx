@@ -43,8 +43,11 @@ const HomeScreen = () => {
 
   // DeBounce Function
   useDebounce(() => {
-        handleChangeFilters({name: searchTerm || undefined});
-      }, [searchTerm], 800
+    const currentName = filters.name ?? '';
+    if (searchTerm !== currentName) {
+      handleChangeFilters({name: searchTerm || undefined});
+    }
+  }, [searchTerm], 800
   );
 
   const handleSearchSnippet = (snippetName: string) => {

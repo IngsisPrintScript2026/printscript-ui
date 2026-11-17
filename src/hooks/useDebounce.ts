@@ -1,10 +1,17 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 export default function useDebounce(effect: () => void, dependencies: unknown[], delay: number) {
-  const callback = useCallback(effect, [...dependencies,effect]);
+  const effectRef = useRef(effect);
 
   useEffect(() => {
-    const timeout = setTimeout(callback, delay);
+    effectRef.current = effect;
+  }, [effect]);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      effectRef.current();
+    }, delay);
     return () => clearTimeout(timeout);
-  }, [callback, delay]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...dependencies, delay]);
 }

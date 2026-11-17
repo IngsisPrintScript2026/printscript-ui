@@ -9,6 +9,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TablePagination,
   TableRow,
@@ -223,15 +224,20 @@ export const SnippetTable = ({
                 ))}
           </TableBody>
 
-          <TablePagination
-              count={count}
-              page={page}
-              rowsPerPage={page_size}
-              onPageChange={(_, p) => handleGoToPage(p)}
-              onRowsPerPageChange={e =>
-                  handleChangePageSize(+e.target.value)
-              }
-          />
+          <TableFooter>
+            <TableRow>
+              <TablePagination
+                  colSpan={4}
+                  count={count}
+                  page={page}
+                  rowsPerPage={page_size}
+                  onPageChange={(_, p) => handleGoToPage(p)}
+                  onRowsPerPageChange={e =>
+                      handleChangePageSize(+e.target.value)
+                  }
+              />
+            </TableRow>
+          </TableFooter>
         </Table>
 
         {/* ADD MODAL */}
