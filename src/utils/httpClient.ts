@@ -6,6 +6,23 @@ export interface HttpError {
   data?: any;
 }
 
+/**
+ * Appends params to the endpoint's query string. The path stays relative:
+ * request() prepends baseURL, which may carry a path (e.g. /snippet-service
+ * behind the reverse proxy), so it must not be resolved here.
+ */
+export function withQuery(endpoint: string, params?: Record<string, unknown>): string {
+  const [path, existingQuery] = endpoint.split('?');
+  const search = new URLSearchParams(existingQuery);
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      search.set(key, String(value));
+    }
+  });
+  const query = search.toString();
+  return query ? `${path}?${query}` : path;
+}
+
 export class HttpClient {
   private baseURL: string;
 
@@ -64,17 +81,7 @@ export class HttpClient {
   }
 
   async get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    const url = new URL(`${this.baseURL}${endpoint}`);
-
-    if (params) {
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          url.searchParams.set(key, String(value));
-        }
-      });
-    }
-
-    return this.request<T>(url.pathname + url.search, {
+    return this.request<T>(withQuery(endpoint, params), {
       method: 'GET'
     });
   }
@@ -88,16 +95,7 @@ export class HttpClient {
   }
 
   async put<T>(endpoint: string, body?: any, params?: Record<string, any>): Promise<T> {
-    const url = new URL(`${this.baseURL}${endpoint}`);
-    if (params) {
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          url.searchParams.set(key, String(value));
-        }
-      });
-    }
-
-    return this.request<T>(url.pathname + url.search, {
+    return this.request<T>(withQuery(endpoint, params), {
       method: 'PUT',
       body: JSON.stringify(body),
     });
@@ -105,15 +103,7 @@ export class HttpClient {
 
 
   async delete<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    const url = new URL(`${this.baseURL}${endpoint}`);
-
-    if (params) {
-      Object.entries(params).forEach(([key, value]) => {
-        url.searchParams.append(key, String(value));
-      });
-    }
-
-    return this.request<T>(url.pathname + url.search, {
+    return this.request<T>(withQuery(endpoint, params), {
       method: 'DELETE',
     });
   }
