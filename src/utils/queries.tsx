@@ -1,4 +1,4 @@
-import {useMutation, UseMutationResult, useQuery} from 'react-query';
+import {useInfiniteQuery, useMutation, UseMutationResult, useQuery} from 'react-query';
 import {CreateSnippet, PaginatedSnippets, Snippet, SnippetListFilters, UpdateSnippet} from './snippet.ts';
 import {SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
@@ -79,6 +79,25 @@ export const useGetUsers = (name: string = "", page: number = 0, pageSize: numbe
   return useQuery<PaginatedUsers, Error>(
       ['users', name, page, pageSize],
       () => snippetOperations.getUserFriends(name, page, pageSize)
+  );
+};
+
+/**
+ * US #7: users that look like the name, 10 a page; the next page is asked for when the list is
+ * scrolled to the end.
+ */
+export const USERS_PAGE_SIZE = 10;
+
+export const useSearchUsers = (name: string = "", enabled: boolean = true) => {
+  const snippetOperations = useSnippetsOperations()
+  return useInfiniteQuery<PaginatedUsers, Error>(
+      ['searchUsers', name],
+      ({pageParam = 0}) => snippetOperations.getUserFriends(name, pageParam, USERS_PAGE_SIZE),
+      {
+        enabled,
+        getNextPageParam: (last) =>
+            (last.page + 1) * last.page_size < last.count ? last.page + 1 : undefined,
+      }
   );
 };
 

@@ -52,9 +52,33 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
 
     cy.contains('button', 'Share').click();
 
-    cy.wait('@shareSnippet')
-        .its('response.statusCode')
-        .should('eq', 200);
+    // US #7: the first share is 200; sharing again with the same user is rejected (409)
+    cy.wait('@shareSnippet').then(({ response }) => {
+      expect(response?.statusCode).to.be.oneOf([200, 409]);
+      if (response?.statusCode === 409) {
+        cy.get('[data-testid="share-snippet-error"]')
+            .should('contain.text', 'already has access');
+      }
+    });
+  });
+
+  it('Cannot share twice with the same user', () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      cy.get('[data-testid="snippet-share-button"]').click();
+      cy.contains("Type the user's name").parent().find('input').type('test', { delay: 50 });
+      cy.wait('@getUsers');
+      cy.get('[role="listbox"] [role="option"]').first().click();
+      cy.contains('button', 'Share').click();
+      cy.wait('@shareSnippet');
+      // A rejected share keeps the modal open with the reason: close it for the next attempt
+      cy.get('body').then(($body) => {
+        if ($body.find('[data-testid="share-snippet-error"]').length) {
+          cy.contains('button', 'Cancel').click();
+        }
+      });
+    }
+
+    cy.get('@shareSnippet').its('response.statusCode').should('eq', 409);
   });
 
   it('Can run snippets', () => {
