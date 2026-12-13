@@ -67,4 +67,25 @@ describe('Snippets from files (US 1 and 2)', () => {
       cy.get('[data-testid="snippet-code-editor"]').should('contain.text', 'version 2');
     });
   });
+
+  it('US 2, 4 and 6: the owner sees the language and edits every field, the name included', () => {
+    const name = `e2e-renombrar-${ts}`;
+    createSnippet(headers, name, 'println("hola");\n').then((id) => {
+      created.push(id);
+      cy.visit('/');
+      openSnippet(name);
+
+      cy.get('[data-testid="snippet-detail-language"]').should('contain.text', 'PrintScript');
+      cy.intercept('PUT', '**/snippet/*/update/**').as('update');
+      cy.get('[data-testid="snippet-detail-name"]').clear().type(`${name}-nuevo`);
+      cy.get('[data-testid="snippet-detail-description"]').clear().type('renombrado');
+      cy.get('[data-testid="snippet-save-button"]').click();
+
+      cy.wait('@update').then(({ request, response }) => {
+        expect(request.body).to.include({ name: `${name}-nuevo`, description: 'renombrado' });
+        expect(response?.statusCode).to.eq(200);
+      });
+      cy.contains(`${name}-nuevo`).should('be.visible');
+    });
+  });
 });

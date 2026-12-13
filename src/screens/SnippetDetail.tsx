@@ -80,6 +80,8 @@ type SnippetDetailProps = {
 
 export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const [code, setCode] = useState("");
+    const [name, setName] = useState("");
+    const [language, setLanguage] = useState("printscript");
     const [description, setDescription] = useState("");
     const [version, setVersion] = useState(DEFAULT_PRINTSCRIPT_VERSION);
     const [openShare, setOpenShare] = useState(false);
@@ -95,7 +97,7 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const { data: snippet, isLoading } = useGetSnippetById(id);
     const { data: fileTypes } = useGetFileTypes();
     // The versions of the snippet's language (from the engine), plus the one it has now
-    const { versions } = versionsOf(fileTypes, snippet?.language);
+    const { versions } = versionsOf(fileTypes, language);
     const { mutate: shareSnippet, isLoading: loadingShare } = useShareSnippet();
 
     const {
@@ -108,19 +110,27 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
 
     const { mutate: updateSnippet, isLoading: saving } =
         useUpdateSnippetById({
-            onSuccess: () => queryClient.invalidateQueries(["snippet", id])
+            onSuccess: () => {
+                queryClient.invalidateQueries(["snippet", id]);
+                // The list shows the name and language too
+                queryClient.invalidateQueries(["listSnippets"]);
+            }
         });
 
     useEffect(() => {
         if (!snippet) return;
         setCode(snippet.content);
+        setName(snippet.name);
+        setLanguage(snippet.language?.toLowerCase() || "printscript");
         setDescription(snippet.description ?? "");
         setVersion(snippet.version || DEFAULT_PRINTSCRIPT_VERSION);
     }, [snippet]);
 
-    // US #4: name stays, but the code, the description and the version can change
+    // US #2 and #4: the owner can change every field of the snippet
     const unchanged =
         snippet?.content === code &&
+        snippet?.name === name.trim() &&
+        (snippet?.language?.toLowerCase() || "printscript") === language &&
         (snippet?.description ?? "") === description &&
         snippet?.version === version;
 
@@ -219,15 +229,15 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             <IconButton
                                 data-testid="snippet-save-button"
                                 color="primary"
-                                disabled={saving || unchanged}
+                                disabled={saving || unchanged || !name.trim()}
                                 onClick={() => {
                                     setSaveError(null);
                                     updateSnippet({
                                         id,
                                         updateSnippet: {
-                                            name: snippet?.name ?? "",
+                                            name: name.trim(),
                                             description: description.trim(),
-                                            language: snippet?.language ?? "",
+                                            language,
                                             version,
                                             content: code
                                         }
@@ -265,9 +275,9 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                 updateSnippet({
                                     id,
                                     updateSnippet: {
-                                        name: snippet.name,
+                                        name: name.trim() || snippet.name,
                                         description: description.trim(),
-                                        language: snippet.language,
+                                        language,
                                         version,
                                         content
                                     }
@@ -288,8 +298,37 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         </Tooltip>
                     </Box>
 
-                    {/* DESCRIPTION AND VERSION (US #1, #3, #4 and #6) */}
+                    {/* NAME, LANGUAGE, VERSION AND DESCRIPTION (US #2, #4 and #6): all editable by the owner */}
                     <Box display="flex" gap={2} mb={2} alignItems="flex-start">
+                        <TextField
+                            size="small"
+                            label="Name"
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                            error={!name.trim()}
+                            sx={{ minWidth: 200 }}
+                            inputProps={{ "data-testid": "snippet-detail-name" }}
+                        />
+                        <TextField
+                            select
+                            size="small"
+                            label="Language"
+                            value={language}
+                            onChange={e => {
+                                setLanguage(e.target.value);
+                                const next = versionsOf(fileTypes, e.target.value);
+                                if (!next.versions.includes(version)) setVersion(next.defaultVersion);
+                            }}
+                            sx={{ minWidth: 140 }}
+                            SelectProps={{ SelectDisplayProps: { "data-testid": "snippet-detail-language" } as never }}
+                        >
+                            {(fileTypes ?? []).some(f => f.language === language) ? null : (
+                                <MenuItem value={language}>{language}</MenuItem>
+                            )}
+                            {(fileTypes ?? []).map(f => (
+                                <MenuItem key={f.language} value={f.language}>{f.name ?? f.language}</MenuItem>
+                            ))}
+                        </TextField>
                         <TextField
                             select
                             size="small"
