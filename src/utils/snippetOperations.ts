@@ -6,9 +6,10 @@ import {FileType} from "../types/FileType.ts";
 import {Rule, RuleType} from "../types/Rule.ts";
 import {RunSnippetResponse} from "./adapters/dataAdapters.ts";
 import {InteractiveApi} from "./interactive.ts";
+import {TestRunApi} from "./testRun.ts";
 
-/** Includes the interactive execution operations (US #10). */
-export interface SnippetOperations extends InteractiveApi {
+/** Includes the interactive execution (US #10) and streamed test run (US #9) operations. */
+export interface SnippetOperations extends InteractiveApi, TestRunApi {
   listSnippetDescriptors(page: number,pageSize: number,filters?: SnippetListFilters): Promise<PaginatedSnippets>
 
   createSnippet(createSnippet: CreateSnippet): Promise<Snippet>

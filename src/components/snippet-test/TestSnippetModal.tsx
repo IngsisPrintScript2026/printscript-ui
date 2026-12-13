@@ -33,6 +33,10 @@ type Props = {
 
 export const TestSnippetModal = ({ open, onClose, snippetId }: Props) => {
     const [value, setValue] = useState(0);
+    // US #9: one test at a time; the id of the one running, if any
+    const [runningTest, setRunningTest] = useState<string | null>(null);
+    const runningChange = (testId: string) => (running: boolean) =>
+        setRunningTest(current => running ? testId : current === testId ? null : current);
 
     const { data: testCases = [] } = useGetTestCases(snippetId);
     const { mutateAsync: postTestCase } = usePostTestCase(snippetId);
@@ -90,6 +94,8 @@ export const TestSnippetModal = ({ open, onClose, snippetId }: Props) => {
                             });
                         }}
                         removeTest={() => deleteTestCase(testCase.testId)}
+                        locked={runningTest !== null}
+                        onRunningChange={runningChange(testCase.testId)}
                     />
                 ))}
 

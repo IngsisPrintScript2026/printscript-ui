@@ -28,9 +28,9 @@ describe('Snippet tests (US 8, 9 and 16)', () => {
     if (headers && snippetId) deleteSnippet(headers, snippetId);
   });
 
-  it('US 8 and 9: creates a test in the UI and runs it', () => {
+  it('US 8 and 9: creates a test in the UI and runs it, streaming its outputs', () => {
     cy.intercept('POST', '**/test/create').as('createTest');
-    cy.intercept('POST', '**/test/run').as('runTest');
+    cy.intercept('POST', '**/test/run/stream').as('runTest');
 
     cy.get('[data-testid="snippet-test-button"]').click();
     cy.contains('Test snippet').should('be.visible');
@@ -40,9 +40,32 @@ describe('Snippet tests (US 8, 9 and 16)', () => {
     cy.wait('@createTest').its('response.statusCode').should('eq', 200);
 
     cy.contains('[role="tab"]', 'imprime hola').click();
-    cy.contains('button', /^Test$/).click();
-    cy.wait('@runTest').its('response.body.status').should('eq', 'PASSED');
+    cy.get('[data-testid="run-test-button"]:visible').click();
+    // Only one test at a time: the button stays disabled while it runs
+    cy.get('[data-testid="run-test-button"]:visible').should('be.disabled');
+    cy.wait('@runTest').its('response.body.expectedOutputs').should('deep.equal', ['hola']);
+    cy.get('[data-testid="test-line-ok"]', { timeout: 20000 }).should('contain.text', 'hola');
+    cy.get('[data-testid="test-run-result"]').should('contain.text', 'Test passed');
     cy.contains('.MuiChip-label', 'Pass').should('be.visible');
+    cy.get('[data-testid="run-test-button"]:visible').should('not.be.disabled');
+  });
+
+  it('US 9: an output that is not the expected one is marked as it comes out', () => {
+    cy.intercept('POST', '**/test/create').as('createTest');
+    cy.get('[data-testid="snippet-test-button"]').click();
+    cy.contains('[role="tab"]', 'imprime hola').should('be.visible');
+    cy.get('[role="tab"]').last().click();
+    cy.contains('label', 'Name').parent().find('input:visible').type('espera chau');
+    cy.contains('label', 'Expected Outputs').parent().find('input:visible').type('chau{enter}');
+    cy.contains('button', 'Save').click();
+    cy.wait('@createTest').its('response.statusCode').should('eq', 200);
+
+    cy.contains('[role="tab"]', 'espera chau').click();
+    cy.get('[data-testid="run-test-button"]:visible').click();
+    cy.get('[data-testid="test-line-wrong"]', { timeout: 20000 })
+        .should('contain.text', 'hola')
+        .and('contain.text', 'expected: chau');
+    cy.get('[data-testid="test-run-result"]').should('contain.text', 'Output mismatch');
   });
 
   it('US 16: editing the snippet re-runs its tests automatically', () => {
@@ -55,6 +78,7 @@ describe('Snippet tests (US 8, 9 and 16)', () => {
     cy.wait('@update').its('response.statusCode').should('eq', 200);
 
     pollRequest({ url: `${api()}/test?snippetId=${snippetId}`, headers },
-        (tests) => tests.length > 0 && tests[0].status === 'FAILED');
+        (tests) => tests.length > 0
+            && tests.find((t: { name: string }) => t.name === 'imprime hola')?.status === 'FAILED');
   });
 });

@@ -1,4 +1,5 @@
 import {InteractiveEvent, InteractiveEvents} from '../interactive';
+import {TestRunStart} from '../testRun';
 import {SnippetOperations} from '../snippetOperations'
 import {FakeSnippetStore} from './fakeSnippetStore'
 import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from '../snippet'
@@ -174,6 +175,26 @@ export class FakeSnippetOperations implements SnippetOperations {
 
   // Mock of the interactive execution: one prompt, then echoes the input.
   private mockInputs: Record<string, string[]> = {}
+  // Mock of a streamed test run: prints the expected outputs, one per poll.
+  private mockTestRuns: Record<string, string[]> = {}
+
+  startTestRun(testId: string): Promise<TestRunStart> {
+    const expectedOutputs =
+        this.fakeStore.getTestCases().find(t => t.testId === testId)?.expectedOutputs ?? []
+    const sessionId = `mock-test-${testId}-${Date.now()}`
+    this.mockTestRuns[sessionId] = expectedOutputs
+    return Promise.resolve({sessionId, expectedOutputs})
+  }
+
+  private testRunEvents(sessionId: string, from: number): Promise<InteractiveEvents> {
+    const outputs = this.mockTestRuns[sessionId]
+    const events: InteractiveEvent[] = from < outputs.length
+        ? [{seq: from, type: "OUTPUT", text: outputs[from], errors: []}]
+        : [{seq: from, type: "FINISHED", text: null, errors: []}]
+    return new Promise(resolve => setTimeout(() => resolve({
+      events, next: from + 1, finished: from >= outputs.length
+    }), DELAY / 2))
+  }
 
   startInteractive(snippetId: string): Promise<{ sessionId: string }> {
     const sessionId = `mock-${snippetId}-${Date.now()}`
@@ -182,6 +203,7 @@ export class FakeSnippetOperations implements SnippetOperations {
   }
 
   getInteractiveEvents(sessionId: string, from: number): Promise<InteractiveEvents> {
+    if (this.mockTestRuns[sessionId]) return this.testRunEvents(sessionId, from)
     const inputs = this.mockInputs[sessionId] ?? []
     const all: InteractiveEvent[] = [
       {seq: 0, type: "OUTPUT", text: "Name:", errors: []},

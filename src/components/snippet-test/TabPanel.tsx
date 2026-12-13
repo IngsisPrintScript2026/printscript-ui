@@ -5,10 +5,12 @@ import {
     Box,
     Button,
     Chip,
+    CircularProgress,
     TextField,
 } from "@mui/material";
 import { BugReport, Delete, Save } from "@mui/icons-material";
-import { useTestSnippet } from "../../utils/queries.tsx";
+import { useTestRun } from "../../utils/useTestRun.ts";
+import { TestRunOutput } from "./TestRunOutput.tsx";
 
 type TabPanelProps = {
     index: number;
@@ -16,6 +18,9 @@ type TabPanelProps = {
     test?: TestCase;
     saveTest: (test: Partial<TestCase>) => Promise<void>;
     removeTest?: () => void;
+    /** Some test of the snippet is running: only one at a time (US #9). */
+    locked?: boolean;
+    onRunningChange?: (running: boolean) => void;
 };
 
 export const TabPanel = ({
@@ -23,7 +28,9 @@ export const TabPanel = ({
                              index,
                              test,
                              saveTest,
-                             removeTest
+                             removeTest,
+                             locked = false,
+                             onRunningChange
                          }: TabPanelProps) => {
 
     const [testData, setTestData] = useState<Partial<TestCase>>({
@@ -37,7 +44,13 @@ export const TabPanel = ({
     // a half-typed pair ("NOM") has no "=" yet and would be wiped on each key.
     const [envText, setEnvText] = useState("");
 
-    const { mutateAsync: testSnippet, data } = useTestSnippet();
+    // US #9: outputs show up as the snippet prints them, marked against the expected ones
+    const { state: run, run: runTest } = useTestRun();
+    const running = run.status === "RUNNING";
+
+    useEffect(() => {
+        onRunningChange?.(running);
+    }, [running]);
 
     useEffect(() => {
         if (!test) return;
@@ -73,11 +86,17 @@ export const TabPanel = ({
     };
 
     const renderStatus = () => {
-        if (!data) return <Chip label="Pending" color="warning" size="small" />;
-
-        return data.status === "PASSED"
-            ? <Chip label="Pass" color="success" size="small" />
-            : <Chip label="Fail" color="error" size="small" />;
+        switch (run.status) {
+            case "RUNNING":
+                return <Chip label="Running" color="info" size="small" data-testid="test-run-status"
+                             icon={<CircularProgress size={12} color="inherit" />} />;
+            case "PASSED":
+                return <Chip label="Pass" color="success" size="small" data-testid="test-run-status" />;
+            case "FAILED":
+                return <Chip label="Fail" color="error" size="small" data-testid="test-run-status" />;
+            default:
+                return <Chip label="Not run" size="small" data-testid="test-run-status" />;
+        }
     };
 
     return (
@@ -138,17 +157,19 @@ export const TabPanel = ({
                         <Button
                             variant="contained"
                             startIcon={<BugReport />}
-                            disabled={!test?.testId}
-                            onClick={() =>
-                                testSnippet({ testId: test!.testId, snippetId: test!.snippetId })
-                            }
+                            disabled={!test?.testId || locked || running}
+                            data-testid="run-test-button"
+                            title={locked && !running ? "Another test is running" : undefined}
+                            onClick={() => runTest(test!.testId, test!.snippetId)}
                         >
-                            Test
+                            {running ? "Running…" : "Test"}
                         </Button>
 
                         <Box flexGrow={1} />
                         {renderStatus()}
                     </Box>
+
+                    <TestRunOutput run={run} />
                 </Box>
             )}
         </div>
