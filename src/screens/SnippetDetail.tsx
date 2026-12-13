@@ -12,6 +12,8 @@ import {
     Box,
     CircularProgress,
     IconButton,
+    MenuItem,
+    TextField,
     Tooltip,
     Typography
 } from "@mui/material";
@@ -33,6 +35,7 @@ import ReadMoreIcon from "@mui/icons-material/ReadMore";
 import {
     useDownloadSnippet,
     useFormatSnippet,
+    useGetFileTypes,
     useGetSnippetById,
     useShareSnippet,
     useUpdateSnippetById
@@ -45,6 +48,8 @@ import { DeleteConfirmationModal } from "../components/snippet-detail/DeleteConf
 import { SnippetExecution } from "./SnippetExecution.tsx";
 import { queryClient } from "../App.tsx";
 import { errorMessage } from "../utils/httpClient";
+import { useSnackbarContext } from "../contexts/snackbarContext";
+import { DEFAULT_PRINTSCRIPT_VERSION, versionsOf, withCurrent } from "../utils/versions";
 
 type SnippetDetailProps = {
     id: string;
@@ -75,15 +80,22 @@ type SnippetDetailProps = {
 
 export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const [code, setCode] = useState("");
+    const [description, setDescription] = useState("");
+    const [version, setVersion] = useState(DEFAULT_PRINTSCRIPT_VERSION);
     const [openShare, setOpenShare] = useState(false);
     const [openTest, setOpenTest] = useState(false);
     const [openDelete, setOpenDelete] = useState(false);
     const [runSnippet, setRunSnippet] = useState(false);
     const [openDownload, setOpenDownload] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [shareError, setShareError] = useState<string | null>(null);
+    const { createSnackbar } = useSnackbarContext();
     const fileInput = useRef<HTMLInputElement>(null);
 
     const { data: snippet, isLoading } = useGetSnippetById(id);
+    const { data: fileTypes } = useGetFileTypes();
+    // The versions of the snippet's language (from the engine), plus the one it has now
+    const { versions } = versionsOf(fileTypes, snippet?.language);
     const { mutate: shareSnippet, isLoading: loadingShare } = useShareSnippet();
 
     const {
@@ -100,16 +112,37 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
         });
 
     useEffect(() => {
-        if (snippet) setCode(snippet.content);
+        if (!snippet) return;
+        setCode(snippet.content);
+        setDescription(snippet.description ?? "");
+        setVersion(snippet.version || DEFAULT_PRINTSCRIPT_VERSION);
     }, [snippet]);
+
+    // US #4: name stays, but the code, the description and the version can change
+    const unchanged =
+        snippet?.content === code &&
+        (snippet?.description ?? "") === description &&
+        snippet?.version === version;
 
     useEffect(() => {
         if (formatted) setCode(formatted);
     }, [formatted]);
 
+    // US #7: the modal stays open with the reason if the share fails (e.g. already shared: 409)
     const handleShare = (userId: string) => {
-        shareSnippet({ snippetId: id, userId });
+        setShareError(null);
+        shareSnippet({ snippetId: id, userId }, {
+            onSuccess: () => {
+                setOpenShare(false);
+                createSnackbar("success", "Snippet shared");
+            },
+            onError: (err) => setShareError(errorMessage(err, "Could not share the snippet"))
+        });
+    };
+
+    const closeShare = () => {
         setOpenShare(false);
+        setShareError(null);
     };
 
 
@@ -186,15 +219,16 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             <IconButton
                                 data-testid="snippet-save-button"
                                 color="primary"
-                                disabled={saving || snippet?.content === code}
+                                disabled={saving || unchanged}
                                 onClick={() => {
                                     setSaveError(null);
                                     updateSnippet({
                                         id,
                                         updateSnippet: {
                                             name: snippet?.name ?? "",
+                                            description: description.trim(),
                                             language: snippet?.language ?? "",
-                                            version: snippet?.version ?? "",
+                                            version,
                                             content: code
                                         }
                                     }, {
@@ -232,8 +266,9 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                     id,
                                     updateSnippet: {
                                         name: snippet.name,
+                                        description: description.trim(),
                                         language: snippet.language,
-                                        version: snippet.version,
+                                        version,
                                         content
                                     }
                                 }, {
@@ -251,6 +286,33 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                 <Delete color="error" />
                             </IconButton>
                         </Tooltip>
+                    </Box>
+
+                    {/* DESCRIPTION AND VERSION (US #1, #3, #4 and #6) */}
+                    <Box display="flex" gap={2} mb={2} alignItems="flex-start">
+                        <TextField
+                            select
+                            size="small"
+                            label="Version"
+                            value={version}
+                            onChange={e => setVersion(e.target.value)}
+                            sx={{ minWidth: 110 }}
+                            SelectProps={{ SelectDisplayProps: { "data-testid": "snippet-detail-version" } as never }}
+                        >
+                            {withCurrent(versions, snippet?.version).map(v => (
+                                <MenuItem key={v} value={v}>{v}</MenuItem>
+                            ))}
+                        </TextField>
+                        <TextField
+                            fullWidth
+                            multiline
+                            size="small"
+                            label="Description"
+                            placeholder="What does this snippet do?"
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            inputProps={{ "data-testid": "snippet-detail-description" }}
+                        />
                     </Box>
 
                     {saveError && (
@@ -323,8 +385,9 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
             <ShareSnippetModal
                 loading={loadingShare}
                 open={openShare}
-                onClose={() => setOpenShare(false)}
+                onClose={closeShare}
                 onShare={handleShare}
+                error={shareError}
             />
 
             <TestSnippetModal

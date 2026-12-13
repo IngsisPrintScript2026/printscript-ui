@@ -9,6 +9,7 @@ import {
     MenuItem,
     Select,
     SelectChangeEvent,
+    TextField,
     Typography
 } from "@mui/material";
 import { highlight, languages } from "prismjs";
@@ -24,6 +25,7 @@ import { ModalWrapper } from "../common/ModalWrapper";
 import { useCreateSnippet, useGetFileTypes } from "../../utils/queries";
 import { queryClient } from "../../App";
 import { errorMessage } from "../../utils/httpClient";
+import { DEFAULT_PRINTSCRIPT_VERSION, versionsOf } from "../../utils/versions";
 
 type AddSnippetModalProps = {
     open: boolean;
@@ -39,7 +41,8 @@ export const AddSnippetModal = ({
     const [language, setLanguage] = useState(defaultSnippet?.language ?? "printscript");
     const [code, setCode] = useState(defaultSnippet?.content ?? "");
     const [snippetName, setSnippetName] = useState(defaultSnippet?.name ?? "");
-    const [snippetVersion, setSnippetVersion] = useState(defaultSnippet?.version ?? "");
+    const [snippetVersion, setSnippetVersion] = useState(defaultSnippet?.version || DEFAULT_PRINTSCRIPT_VERSION);
+    const [description, setDescription] = useState(defaultSnippet?.description ?? "");
     const [error, setError] = useState<string | null>(null);
 
     const { mutateAsync: createSnippet, isLoading } = useCreateSnippet({
@@ -47,15 +50,23 @@ export const AddSnippetModal = ({
     });
 
     const { data: fileTypes } = useGetFileTypes();
+    // The versions of the chosen language, as the engine reports them
+    const { versions, defaultVersion } = versionsOf(fileTypes, language);
+
+    useEffect(() => {
+        // Changing language: keep the version only if the new language has it
+        if (!versions.includes(snippetVersion)) setSnippetVersion(defaultVersion);
+    }, [language, fileTypes]);
 
     const handleCreateSnippet = async () => {
         const newSnippet: CreateSnippet = {
             name: snippetName,
+            description: description.trim(),
             content: code,
-            version: snippetVersion || "1.0",
+            version: snippetVersion || defaultVersion,
             language,
             extension:
-                fileTypes?.find(f => f.language === language)?.extension ?? "prs",
+                fileTypes?.find(f => f.language === language)?.extension ?? "pisp",
         };
 
         setError(null);
@@ -73,7 +84,8 @@ export const AddSnippetModal = ({
             setLanguage(defaultSnippet.language);
             setCode(defaultSnippet.content);
             setSnippetName(defaultSnippet.name);
-            setSnippetVersion(defaultSnippet.version || "");
+            setSnippetVersion(defaultSnippet.version || DEFAULT_PRINTSCRIPT_VERSION);
+            setDescription(defaultSnippet.description ?? "");
         }
     }, [defaultSnippet]);
 
@@ -113,6 +125,16 @@ export const AddSnippetModal = ({
                     sx={{ width: "50%" }}
                 />
 
+                {/* DESCRIPTION (US #1 and #3) */}
+                <TextField
+                    label="Description"
+                    multiline
+                    minRows={2}
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                    inputProps={{ "data-testid": "snippet-description-input" }}
+                />
+
                 {/* LANGUAGE */}
                 <InputLabel>Language</InputLabel>
                 <Select
@@ -129,7 +151,22 @@ export const AddSnippetModal = ({
                             value={ft.language}
                             data-testid={`menu-option-${ft.language}`}
                         >
-                            {capitalize(ft.language)}
+                            {ft.name ?? capitalize(ft.language)}
+                        </MenuItem>
+                    ))}
+                </Select>
+
+                {/* VERSION (US #1 and #3): the parser the snippet is validated with */}
+                <InputLabel>Version</InputLabel>
+                <Select
+                    data-testid="snippet-version-select"
+                    value={snippetVersion}
+                    sx={{ width: "50%" }}
+                    onChange={(e: SelectChangeEvent<string>) => setSnippetVersion(e.target.value)}
+                >
+                    {versions.map(v => (
+                        <MenuItem key={v} value={v} data-testid={`version-option-${v}`}>
+                            {v}
                         </MenuItem>
                     ))}
                 </Select>

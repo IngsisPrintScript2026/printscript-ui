@@ -11,6 +11,7 @@ export type SnippetProperty = 'OWNER' | 'SHARED' | 'BOTH'
 
 export type CreateSnippet = {
   name: string;
+  description?: string;
   content: string;
   version: string;
   language: string;
@@ -21,6 +22,7 @@ export type CreateSnippetWithLang = CreateSnippet & { language: string }
 
 export type UpdateSnippet = {
   name: string
+  description?: string
   version: string
   language: string
   content: string

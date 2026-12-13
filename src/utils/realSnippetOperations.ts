@@ -29,6 +29,24 @@ import {
     BackendSnippetListItem
 } from './backend';
 import {InteractiveEvents} from './interactive';
+import {TestRunStart} from './testRun';
+import { DEFAULT_PRINTSCRIPT_VERSION, FALLBACK_FILE_TYPES } from './versions';
+
+type BackendLanguage = {
+    language: string;
+    name: string;
+    extension: string;
+    versions: string[];
+    defaultVersion: string | null;
+};
+
+const adaptBackendLanguage = (l: BackendLanguage): FileType => ({
+    language: l.language.toLowerCase(),
+    extension: l.extension,
+    name: l.name,
+    versions: l.versions,
+    defaultVersion: l.defaultVersion ?? l.versions[l.versions.length - 1],
+});
 
 const API_PREFIX: string = import.meta.env.VITE_API_PREFIX ?? '';
 
@@ -76,9 +94,9 @@ export class RealSnippetOperations implements SnippetOperations {
     async createSnippet(createSnippet: CreateSnippet): Promise<Snippet> {
         const dto = {
             name: createSnippet.name,
-            description: "",
+            description: createSnippet.description ?? "",
             language: createSnippet.language,
-            version: "1.0",
+            version: createSnippet.version || DEFAULT_PRINTSCRIPT_VERSION,
             content: createSnippet.content
         };
 
@@ -109,7 +127,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
         const dto = {
             name: updateSnippet.name,
-            description: "",
+            description: updateSnippet.description ?? "",
             language: updateSnippet.language,
             version: updateSnippet.version,
             content: updateSnippet.content
@@ -158,6 +176,7 @@ export class RealSnippetOperations implements SnippetOperations {
         return {
             id: backend.id,
             name: backend.name,
+            description: backend.description ?? "",
             content: backend.content,
             version: backend.version ?? "1.0",
             language: backend.language,
@@ -237,6 +256,14 @@ export class RealSnippetOperations implements SnippetOperations {
                 testCaseId: testCase.testId,
                 snippetId: testCase.snippetId
             }
+        );
+    }
+
+    /** US #9: the outputs are then read from the session's events, like an interactive run. */
+    async startTestRun(testId: string, snippetId: string): Promise<TestRunStart> {
+        return httpClient.post<TestRunStart>(
+            `${API_PREFIX}/test/run/stream`,
+            { testCaseId: testId, snippetId }
         );
     }
 
@@ -344,12 +371,15 @@ export class RealSnippetOperations implements SnippetOperations {
         return '';
     }
 
+    /** Only the languages the engine can run, with their versions (GET /snippet/languages). */
     async getFileTypes(): Promise<FileType[]> {
-        return [
-            { language: "printscript", extension: "pisp" },
-            { language: "javascript", extension: "js" },
-            { language: "typescript", extension: "ts" }
-        ];
+        try {
+            const languages = await httpClient.get<BackendLanguage[]>(`${API_PREFIX}/snippet/languages`);
+            return languages.length ? languages.map(adaptBackendLanguage) : FALLBACK_FILE_TYPES;
+        } catch {
+            // Without the list the user could not create snippets: PrintScript is always there.
+            return FALLBACK_FILE_TYPES;
+        }
     }
 
     async execSnippet(

@@ -32,6 +32,7 @@ import {
 } from "../../utils/snippet";
 import {usePaginationContext} from "../../contexts/paginationContext";
 import {useSnackbarContext} from "../../contexts/snackbarContext";
+import {versionsOf} from "../../utils/versions";
 import {useGetFileTypes} from "../../utils/queries";
 
 type SnippetTableProps = {
@@ -89,7 +90,7 @@ export const SnippetTable = ({
     setDefaultSnippet({
       name: file.name.replace(/\.[^/.]+$/, ""),
       content,
-      version: "1.0",
+      version: versionsOf(fileTypes, fileType.language).defaultVersion,
       language: fileType.language,
       extension: fileType.extension
     });

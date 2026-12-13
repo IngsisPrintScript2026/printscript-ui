@@ -10,6 +10,8 @@ export type BackendSnippet = {
 export interface BackendSnippetListItem {
     id: string;
     name: string;
+    // Only in GET /snippet/{id} (US #6)
+    description?: string;
     language: string;
     version: string;
     author: string;
