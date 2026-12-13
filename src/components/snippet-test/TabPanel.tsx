@@ -149,7 +149,14 @@ export const TabPanel = ({
                         <Button
                             startIcon={<Save />}
                             disabled={!testData.name}
-                            onClick={() => saveTest(testData)}
+                            onClick={async () => {
+                                await saveTest(testData);
+                                // The "new test" panel starts empty again for the next one
+                                if (!test) {
+                                    setTestData({ name: "", inputs: [], expectedOutputs: [], envs: {} });
+                                    setEnvText("");
+                                }
+                            }}
                         >
                             Save
                         </Button>
