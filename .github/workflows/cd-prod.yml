@@ -1,4 +1,4 @@
-name: UI CI - PROD
+name: UI CD - PROD
 
 on:
   push:
@@ -10,7 +10,12 @@ permissions:
   id-token: write
   
 jobs:
+  # El deploy solo corre si el CI (tipos y build) pasa.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   deploy-ui-prod:
+    needs: ci
     uses: IngsisPrintScript2026/workflows-and-actions/.github/workflows/build-ui.yaml@main
     with:
       environment: production
