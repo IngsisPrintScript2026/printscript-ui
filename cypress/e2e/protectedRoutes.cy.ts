@@ -13,7 +13,6 @@ describe('Protected routes (REAL E2E + Auth0)', () => {
 
     cy.visit('/');
 
-    // Cypress espera automáticamente el redirect
     cy.origin(`https://${AUTH0_DOMAIN}`, () => {
       cy.url().should('include', '/u/login');
       cy.contains(/continue|log in/i).should('exist');
@@ -45,10 +44,8 @@ describe('Protected routes (REAL E2E + Auth0)', () => {
 
     cy.visit('/');
 
-    // Ya no hay redirect
     cy.url().should('eq', Cypress.config().baseUrl + '/');
 
-    // App renderizada
     cy.contains('Printscript', { timeout: 20000 }).should('exist');
   });
 

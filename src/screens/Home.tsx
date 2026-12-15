@@ -20,7 +20,6 @@ const HomeScreen = () => {
   const { logout } = useAuth0();
 
     useEffect(() => {
-    // Also when the filters leave no snippets (count 0).
     if (data && data.count != count) {
       handleChangeCount(data.count)
     }
@@ -35,13 +34,11 @@ const HomeScreen = () => {
 
   const handleCloseModal = () => setSnippetId(null)
 
-  // A different filter or order is a different list: back to the first page.
   const handleChangeFilters = (changes: Partial<SnippetListFilters>) => {
     setFilters(current => ({...current, ...changes}));
     handleGoToPage(0);
   };
 
-  // DeBounce Function
   useDebounce(() => {
     const currentName = filters.name ?? '';
     if (searchTerm !== currentName) {

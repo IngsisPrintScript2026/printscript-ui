@@ -9,12 +9,10 @@ Cypress.Commands.add('loginToAuth0', (username: string, password: string) => {
         },
         {
             validate: () => {
-                // Confirmo que estoy en MI ORIGIN (no en Auth0)
                 cy.visit('/');
                 cy.location('origin', { timeout: 20000 })
                     .should('eq', new URL(Cypress.config('baseUrl')!).origin);
 
-                // Auth0 SPA SDK suele guardar la sesión en una key @@auth0spajs@@...
                 cy.window().then((win) => {
                     const key = Object.keys(win.localStorage)
                         .find(k => k.startsWith('@@auth0spajs@@'));

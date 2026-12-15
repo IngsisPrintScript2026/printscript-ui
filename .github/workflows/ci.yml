@@ -1,7 +1,5 @@
 name: UI CI
 
-# Corre en los pull requests y, llamado desde cd-dev.yml / cd-prod.yml, antes
-# de cada deploy: si el chequeo de tipos o el build fallan, no se deploya.
 on:
   pull_request:
     branches: [ "dev", "main" ]
@@ -25,7 +23,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # tsc && vite build: un error de tipos corta el CI.
-      # (npm run lint todavía no: tiene errores pendientes.)
       - name: Type check & build
         run: npm run build

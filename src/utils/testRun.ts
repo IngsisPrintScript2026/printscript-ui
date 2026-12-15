@@ -1,11 +1,3 @@
-/**
- * US #9 – a test run streamed like an interactive execution (US #10): the engine runs the snippet
- * with the test's inputs (readInput is answered without waiting) and the UI reads its outputs from
- * the session's events as they come out, marking each one against the expected output.
- *
- * The final result follows the same rule as POST /test/run: no errors, and the outputs (trimmed,
- * with \r\n as \n) equal the expected ones, in order and count.
- */
 import {ConnectionState, InteractiveEvents} from "./interactive.ts";
 
 export type TestRunStart = { sessionId: string; expectedOutputs: string[] };
@@ -19,7 +11,6 @@ export type TestRunStatus = "IDLE" | "RUNNING" | "PASSED" | "FAILED";
 
 export type TestLine = {
     text: string;
-    /** The output expected at this position; undefined if the snippet printed more than expected. */
     expected?: string;
     ok: boolean;
 };
@@ -27,7 +18,6 @@ export type TestLine = {
 export type TestRunState = {
     status: TestRunStatus;
     lines: TestLine[];
-    /** Expected outputs that never came out (known once the run finished). */
     missing: string[];
     errors: string[];
     connection: ConnectionState;
@@ -76,7 +66,6 @@ export class TestRun {
         await this.poll(started.sessionId);
     }
 
-    /** Stops reading events (e.g. the modal closes); the engine finishes the run by itself. */
     stop(): void {
         this.stopped = true;
     }

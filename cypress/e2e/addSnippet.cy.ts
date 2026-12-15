@@ -11,15 +11,12 @@ describe("Add snippet tests (REAL E2E)", () => {
   it("Can add snippets manually", () => {
     cy.intercept("POST", "**/snippet/create/**").as("createSnippet");
 
-    // 1️⃣ Estar en Home
     cy.visit("/");
     cy.get(".MuiTable-root", { timeout: 20000 }).should("be.visible");
 
-    // 2️⃣ Abrir modal
     cy.get('[data-testid="open-add-snippet-modal"]').click();
     cy.get('[data-testid="menu-create-snippet"]').click();
 
-    // 3️⃣ Completar formulario
     cy.get('[data-testid="snippet-name-input"]')
         .should("be.visible")
         .type("Some snippet name");
@@ -35,12 +32,10 @@ describe("Add snippet tests (REAL E2E)", () => {
             { force: true }
         );
 
-    // 4️⃣ Guardar
     cy.get('[data-testid="save-snippet-button"]')
         .should("be.enabled")
         .click();
 
-    // 5️⃣ Confirmar request
     cy.wait("@createSnippet")
         .its("response.statusCode")
         .should("be.oneOf", [200, 201]);

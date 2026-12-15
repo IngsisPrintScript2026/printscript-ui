@@ -56,28 +56,6 @@ type SnippetDetailProps = {
     handleCloseModal: () => void;
 };
 
-// const DownloadButton = ({ snippet }: { snippet?: Snippet }) => {
-//     if (!snippet) return null;
-//
-//     const file = new Blob([snippet.content], { type: "text/plain" });
-//
-//     return (
-//         <Tooltip title="Download">
-//             <IconButton data-testid="snippet-download-button">
-//                 <a
-//                     download={`${snippet.name}.${snippet.extension}`}
-//                     href={URL.createObjectURL(file)}
-//                     target="_blank"
-//                     rel="noreferrer"
-//                     style={{ display: "flex", color: "inherit" }}
-//                 >
-//                     <Download />
-//                 </a>
-//             </IconButton>
-//         </Tooltip>
-//     );
-// };
-
 export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const [code, setCode] = useState("");
     const [name, setName] = useState("");
@@ -96,7 +74,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
 
     const { data: snippet, isLoading } = useGetSnippetById(id);
     const { data: fileTypes } = useGetFileTypes();
-    // The versions of the snippet's language (from the engine), plus the one it has now
     const { versions } = versionsOf(fileTypes, language);
     const { mutate: shareSnippet, isLoading: loadingShare } = useShareSnippet();
 
@@ -110,12 +87,10 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
 
     const afterUpdate = () => {
         queryClient.invalidateQueries(["snippet", id]);
-        // The list shows the name and language too
         queryClient.invalidateQueries(["listSnippets"]);
     };
     const { mutate: updateSnippet, isLoading: savingText } =
         useUpdateSnippetById({ onSuccess: afterUpdate });
-    // US #2: the file goes as is and the backend reads it
     const { mutate: updateSnippetFromFile, isLoading: uploading } =
         useUpdateSnippetFromFile({ onSuccess: afterUpdate });
     const saving = savingText || uploading;
@@ -129,7 +104,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
         setVersion(snippet.version || DEFAULT_PRINTSCRIPT_VERSION);
     }, [snippet]);
 
-    // US #2 and #4: the owner can change every field of the snippet
     const unchanged =
         snippet?.content === code &&
         snippet?.name === name.trim() &&
@@ -141,7 +115,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
         if (formatted) setCode(formatted);
     }, [formatted]);
 
-    // US #7: the modal stays open with the reason if the share fails (e.g. already shared: 409)
     const handleShare = (userId: string) => {
         setShareError(null);
         shareSnippet({ snippetId: id, userId }, {
@@ -179,7 +152,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         {snippet?.name ?? "Snippet"}
                     </Typography>
 
-                    {/* ACTION BAR */}
                     <Box display="flex" gap={1} p={1}>
                         <Tooltip title="Share">
                             <IconButton
@@ -199,7 +171,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             </IconButton>
                         </Tooltip>
 
-                        {/*<DownloadButton snippet={snippet} />*/}
                         <Tooltip title="Download">
                             <IconButton
                                 data-testid="snippet-download-button"
@@ -245,7 +216,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                             content: code
                                         }
                                     }, {
-                                        // Invalid update (422): the snippet is not changed
                                         onError: (err) => setSaveError(errorMessage(err, "Could not save the snippet"))
                                     });
                                 }}
@@ -254,7 +224,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             </IconButton>
                         </Tooltip>
 
-                        {/* US #2: update the snippet from a file (same validation as saving) */}
                         <Tooltip title="Update from file">
                             <IconButton
                                 data-testid="snippet-upload-button"
@@ -284,7 +253,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                                         file
                                     }
                                 }, {
-                                    // The backend answers with the content it read from the file
                                     onSuccess: (updated) => setCode(updated.content),
                                     onError: (err) => setSaveError(errorMessage(err, "Could not update the snippet from the file"))
                                 });
@@ -301,7 +269,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         </Tooltip>
                     </Box>
 
-                    {/* NAME, LANGUAGE, VERSION AND DESCRIPTION (US #2, #4 and #6): all editable by the owner */}
                     <Box display="flex" gap={2} mb={2} alignItems="flex-start">
                         <TextField
                             size="small"
@@ -363,7 +330,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         </Alert>
                     )}
 
-                    {/* CODE EDITOR */}
                     <Bòx
                         code={code}
                         flex={1}
@@ -387,7 +353,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         />
                     </Bòx>
 
-                    {/* LINT RESULT (US #6) */}
                     <Box mt={2} data-testid="snippet-lint-result">
                         {snippet?.compliance === "COMPILE" && (
                             <Alert severity="success">Passes all lint rules</Alert>
@@ -407,7 +372,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                         )}
                     </Box>
 
-                    {/* OUTPUT */}
                     <Box mt={2}>
                         <Alert severity="info">Output</Alert>
                         <Box data-testid="snippet-output">
@@ -423,7 +387,6 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                 </>
             )}
 
-            {/* MODALS */}
             <ShareSnippetModal
                 loading={loadingShare}
                 open={openShare}

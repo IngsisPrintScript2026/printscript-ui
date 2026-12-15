@@ -5,10 +5,8 @@ export function loginViaAuth0Ui(username: string, password: string) {
     cy.session(
         [`auth0-${username}`],
         () => {
-            // 1️⃣ Ir a la app (dispara redirect a Auth0)
             cy.visit("/");
 
-            // 2️⃣ Login en Auth0 (otro origin)
             cy.origin(
                 `https://${auth0Domain}`,
                 { args: { username, password } },
@@ -22,20 +20,16 @@ export function loginViaAuth0Ui(username: string, password: string) {
                         .clear()
                         .type(password, { log: false });
 
-                    // Universal Login renders a hidden duplicate submit button.
                     cy.get('button[type="submit"][name="action"]:visible').first().click();
                 }
             );
 
-            // 3️⃣ Esperar callback
             cy.location("pathname", { timeout: 20000 })
                 .should("include", "/callback");
 
-            // 4️⃣ Esperar que React redirija a /
             cy.location("pathname", { timeout: 20000 })
                 .should("eq", "/");
 
-            // 5️⃣ Confirmar app cargada
             cy.get(".MuiTable-root", { timeout: 20000 }).should("be.visible");
         },
         {

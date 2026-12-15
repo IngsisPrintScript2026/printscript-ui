@@ -2,7 +2,6 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useSnippetsOperations} from "./queries.tsx";
 import {idleTestRun, TestRun, TestRunState} from "./testRun.ts";
 
-/** React binding of {@link TestRun} (US #9). */
 export const useTestRun = () => {
     const operations = useSnippetsOperations();
     const [state, setState] = useState<TestRunState>(idleTestRun);

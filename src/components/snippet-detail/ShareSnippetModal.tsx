@@ -9,11 +9,9 @@ type ShareSnippetModalProps = {
   onClose: () => void;
   onShare: (userId: string) => void;
   loading: boolean;
-  // Why the last share failed (e.g. that user already has access)
   error?: string | null;
 };
 
-/** Pixels from the end of the list at which the next page of users is asked for. */
 const LOAD_MORE_THRESHOLD = 40;
 
 export const ShareSnippetModal = ({open, onClose, onShare, loading, error}: ShareSnippetModalProps) => {
@@ -21,14 +19,12 @@ export const ShareSnippetModal = ({open, onClose, onShare, loading, error}: Shar
   const [debouncedName, setDebouncedName] = useState("");
   const [selectedUser, setSelectedUser] = useState<User | undefined>();
 
-  // US #7: the backend ranks the users that look like the name, 10 a page
   const {data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage} =
       useSearchUsers(debouncedName, open);
 
   const users = useMemo(() => data?.pages.flatMap(p => p.users) ?? [], [data]);
   const total = data?.pages[0]?.count ?? 0;
 
-  // Debounce para evitar spam al backend
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedName(name);
@@ -37,19 +33,16 @@ export const ShareSnippetModal = ({open, onClose, onShare, loading, error}: Shar
     return () => clearTimeout(timer);
   }, [name]);
 
-  // Si el input cambia manualmente, limpiar selección
   const handleInputChange = (_: unknown, newValue: string | null, reason: string) => {
     if (reason === "reset") return;
     setName(newValue || "");
     setSelectedUser(undefined);
   };
 
-  // Cuando selecciona una persona de la lista
   const handleSelectUser = (_: unknown, newValue: User | null) => {
     setSelectedUser(newValue || undefined);
   };
 
-  // Infinite scroll: al llegar al final de la lista se pide la página siguiente
   const handleListScroll = (event: UIEvent<HTMLUListElement>) => {
     const list = event.currentTarget;
     const nearEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - LOAD_MORE_THRESHOLD;
@@ -84,7 +77,6 @@ export const ShareSnippetModal = ({open, onClose, onShare, loading, error}: Shar
                   />
               )}
               options={users}
-              // The backend already returns similar names, best first: no exact filter here
               filterOptions={(options) => options}
               loading={isLoading}
               noOptionsText="No similar users"

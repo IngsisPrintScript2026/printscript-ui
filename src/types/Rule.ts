@@ -8,7 +8,6 @@ export type Rule = {
     kind?: RuleKind,
     options?: string[],
     description?: string | null,
-    /** Added by the user (not one of PrintScript's built-in rules): can be deleted. */
     custom?: boolean,
 }
 

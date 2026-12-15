@@ -1,17 +1,3 @@
-/**
- * US #10 – interactive execution, terminal-like: outputs show up as the snippet
- * prints them and every readInput waits for the user to type.
- *
- * Resilience:
- *  - Events are read with a cursor (seq). If the connection or the engine goes
- *    down, polling retries with backoff and continues from the cursor: nothing
- *    is lost or shown twice.
- *  - Typed inputs go to a queue (persisted in sessionStorage) and are sent in
- *    order with their index until the server confirms them. The engine ignores
- *    an index it already has, so retries never duplicate an input.
- *  - Reloading the page resumes the same session from the stored queue.
- */
-
 export type InteractiveEventType = "OUTPUT" | "INPUT_REQUEST" | "FINISHED";
 
 export type InteractiveEvent = {
@@ -37,12 +23,10 @@ export type ConnectionState = "connecting" | "online" | "reconnecting";
 
 export type InteractiveState = {
     lines: string[];
-    /** The snippet is blocked on a readInput nobody answered yet. */
     waitingInput: boolean;
     finished: boolean;
     errors: string[];
     connection: ConnectionState;
-    /** Typed inputs not confirmed by the server yet. */
     pendingInputs: number;
 };
 
@@ -91,7 +75,6 @@ export class InteractiveRun {
     ) {
     }
 
-    /** resume: continue the session stored for this snippet (e.g. after reloading the page). */
     async start(resume = false): Promise<void> {
         this.persisted = resume ? this.load() : undefined;
         if (!this.persisted) {
@@ -105,13 +88,11 @@ export class InteractiveRun {
         await this.pollEvents();
     }
 
-    /** Stops for good: forgets the session. */
     stop(): void {
         this.stopped = true;
         this.storage?.removeItem(storageKey(this.snippetId));
     }
 
-    /** Stops polling but keeps the session to resume it (e.g. the component unmounts). */
     detach(): void {
         this.stopped = true;
     }
@@ -184,7 +165,6 @@ export class InteractiveRun {
                     this.update({pendingInputs: this.persisted.inputs.length - this.persisted.acked});
                 } catch (err) {
                     if (statusOf(err) === 409 || statusOf(err) === 404 || statusOf(err) === 403) {
-                        // Finished execution or invalid order: retrying makes no sense.
                         return;
                     }
                     this.update({connection: "reconnecting"});

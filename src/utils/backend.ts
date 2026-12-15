@@ -10,14 +10,12 @@ export type BackendSnippet = {
 export interface BackendSnippetListItem {
     id: string;
     name: string;
-    // Only in GET /snippet/{id} (US #6)
     description?: string;
     language: string;
     version: string;
     author: string;
     status?: "PASSED" | "FAILED" | "PENDING" | "TO_DO";
     content: string;
-    // Only in GET /snippet/{id} (US #6)
     lintStatus?: "PASSED" | "FAILED" | "PENDING" | "TO_DO";
     lintViolations?: string[];
     owner?: string;

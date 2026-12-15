@@ -32,7 +32,6 @@ export class FakeSnippetOperations implements SnippetOperations {
     })
   }
 
-  // The mock has no backend to read the file, so it reads it here
   async createSnippetFromFile({file, ...rest}: CreateSnippetFromFile): Promise<Snippet> {
     const extension = file.name.split('.').pop() ?? 'pisp'
     return this.createSnippet({...rest, extension, content: await file.text()})
@@ -190,9 +189,7 @@ export class FakeSnippetOperations implements SnippetOperations {
     })
   }
 
-  // Mock of the interactive execution: one prompt, then echoes the input.
   private mockInputs: Record<string, string[]> = {}
-  // Mock of a streamed test run: prints the expected outputs, one per poll.
   private mockTestRuns: Record<string, string[]> = {}
 
   startTestRun(testId: string): Promise<TestRunStart> {

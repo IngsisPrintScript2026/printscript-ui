@@ -23,19 +23,12 @@ function normalizeEnvs(envList: string[]): Record<string, string> {
     return map;
 }
 
-/**
- * US #10: interactive execution. Outputs appear as they are printed; when the
- * snippet calls readInput the input is enabled, and on Enter the value goes to
- * the snippet, which continues running. If the connection drops, typed inputs
- * stay queued and are sent when it comes back.
- */
 export const SnippetExecution = ({snippet, setRunSnippet, runSnippet, envs = []}: RunSnippetProps) => {
     const envMap = useMemo(() => normalizeEnvs(envs), [envs]);
     const {state, start, stop, sendInput} = useInteractiveRun(snippet.id, envMap);
     const [input, setInput] = useState("");
     const active = useRef(false);
 
-    // An execution left halfway (page reload) is resumed automatically.
     useEffect(() => {
         if (hasStoredSession(snippet.id)) {
             active.current = true;

@@ -11,7 +11,6 @@ import {
 import { TabPanel } from "./TabPanel.tsx";
 import {TestCase, TestCaseStatus} from "../../types/TestCase.ts";
 
-/** Result of the last automatic run of the test (US #16). */
 const testStatusIcon = (status?: TestCaseStatus) => {
     switch (status) {
         case "PASSED":
@@ -33,7 +32,6 @@ type Props = {
 
 export const TestSnippetModal = ({ open, onClose, snippetId }: Props) => {
     const [value, setValue] = useState(0);
-    // US #9: one test at a time; the id of the one running, if any
     const [runningTest, setRunningTest] = useState<string | null>(null);
     const runningChange = (testId: string) => (running: boolean) =>
         setRunningTest(current => running ? testId : current === testId ? null : current);

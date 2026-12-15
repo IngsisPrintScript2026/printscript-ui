@@ -1,10 +1,7 @@
 export const API_CONFIG = {
-  // Base URL del backend - cambiar cuando esté corriendo
   baseURL: import.meta.env.VITE_API_BASE_URL,
-  // Timeouts
   timeout: 30000,
   
-  // Endpoints
   endpoints: {
     snippets: '/snippet',
     users: '/users',
@@ -16,7 +13,6 @@ export const API_CONFIG = {
   }
 };
 
-// Helper para construir URLs
 export const buildURL = (endpoint: string): string => {
   return `${API_CONFIG.baseURL}${endpoint}`;
 };

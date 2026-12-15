@@ -35,7 +35,6 @@ export interface BackendRule {
   id: string;
   name: string;
   active?: boolean;
-  /** Older backends called it enabled. */
   enabled?: boolean;
   value?: string | number;
   kind?: RuleKind;
@@ -90,10 +89,8 @@ export type TestValidateDTO = {
 
 
 export function adaptBackendSnippetToUI(backendSnippet: BackendSnippet): Snippet {
-  // TODO: Extraer author de snippetOwnerId si es necesario
   const author = backendSnippet.author || backendSnippet.snippetOwnerId || 'Unknown';
 
-  // TODO: Extraer extension del language
   const extension = getExtensionFromLanguage(backendSnippet.language);
 
   return {

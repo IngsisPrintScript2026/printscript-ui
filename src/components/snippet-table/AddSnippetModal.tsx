@@ -31,7 +31,6 @@ type AddSnippetModalProps = {
     open: boolean;
     onClose: () => void;
     defaultSnippet?: CreateSnippetWithLang;
-    /** US #1: a snippet loaded from a file; its content is read by the backend when saving. */
     file?: File;
 };
 
@@ -57,11 +56,9 @@ export const AddSnippetModal = ({
     const isLoading = creatingFromText || creatingFromFile;
 
     const { data: fileTypes } = useGetFileTypes();
-    // The versions of the chosen language, as the engine reports them
     const { versions, defaultVersion } = versionsOf(fileTypes, language);
 
     useEffect(() => {
-        // Changing language: keep the version only if the new language has it
         if (!versions.includes(snippetVersion)) setSnippetVersion(defaultVersion);
     }, [language, fileTypes]);
 
@@ -86,7 +83,6 @@ export const AddSnippetModal = ({
             }
             onClose();
         } catch (err) {
-            // Invalid snippet (422): keep the modal open and show the rule, line and column
             setError(errorMessage(err, "Could not create the snippet"));
         }
     };
@@ -103,7 +99,6 @@ export const AddSnippetModal = ({
 
     return (
         <ModalWrapper open={open} onClose={onClose}>
-            {/* HEADER */}
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                 <Typography variant="h5">Add Snippet</Typography>
 
@@ -126,9 +121,7 @@ export const AddSnippetModal = ({
                 </Alert>
             )}
 
-            {/* FORM */}
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2 }}>
-                {/* NAME */}
                 <InputLabel>Name</InputLabel>
                 <Input
                     data-testid="snippet-name-input"
@@ -137,7 +130,6 @@ export const AddSnippetModal = ({
                     sx={{ width: "50%" }}
                 />
 
-                {/* DESCRIPTION (US #1 and #3) */}
                 <TextField
                     label="Description"
                     multiline
@@ -147,7 +139,6 @@ export const AddSnippetModal = ({
                     inputProps={{ "data-testid": "snippet-description-input" }}
                 />
 
-                {/* LANGUAGE */}
                 <InputLabel>Language</InputLabel>
                 <Select
                     data-testid="snippet-language-select"
@@ -168,7 +159,6 @@ export const AddSnippetModal = ({
                     ))}
                 </Select>
 
-                {/* VERSION (US #1 and #3): the parser the snippet is validated with */}
                 <InputLabel>Version</InputLabel>
                 <Select
                     data-testid="snippet-version-select"
@@ -183,7 +173,6 @@ export const AddSnippetModal = ({
                     ))}
                 </Select>
 
-                {/* CODE: typed here, or read by the backend from the uploaded file */}
                 <InputLabel>Code Snippet</InputLabel>
                 {file ? (
                     <Alert severity="info" data-testid="snippet-file-name">
@@ -191,7 +180,6 @@ export const AddSnippetModal = ({
                     </Alert>
                 ) : (
                 <Box sx={{ background: "black", borderRadius: 2 }}>
-                    {/* SOLO PARA TESTS */}
                     <textarea
                         data-testid="add-snippet-code-textarea"
                         value={code}

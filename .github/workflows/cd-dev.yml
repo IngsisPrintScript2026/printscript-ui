@@ -9,7 +9,6 @@ permissions:
   packages: write
   id-token: write
 jobs:
-  # El deploy solo corre si el CI (tipos y build) pasa.
   ci:
     uses: ./.github/workflows/ci.yml
 

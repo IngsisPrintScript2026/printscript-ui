@@ -27,7 +27,6 @@ import { HttpError } from "../../utils/httpClient.ts";
 type RulesListProps = {
   title: string,
   type: RuleType,
-  /** react-query key of the list, invalidated after any change. */
   queryKey: string,
   query: UseQueryResult<Rule[], Error>,
   useSave: (opts: { onSuccess: () => void }) => UseMutationResult<Rule[], Error, Rule[]>,
@@ -39,11 +38,6 @@ const errorText = (e: unknown) => {
   return typeof err.data === 'string' && err.data ? err.data : err.message;
 };
 
-/**
- * US #11 and #14: every PrintScript rule is listed (loaded by default), each can
- * be turned on or off and given a value, and rules not in the list can be added.
- * Only active rules are applied when formatting or linting.
- */
 const RulesList = ({ title, type, queryKey, query, useSave }: RulesListProps) => {
   const [rules, setRules] = useState<Rule[]>([]);
   const [newName, setNewName] = useState('');
@@ -69,7 +63,6 @@ const RulesList = ({ title, type, queryKey, query, useSave }: RulesListProps) =>
 
   const activeCount = rules.filter(r => r.isActive).length;
 
-  /** One checkbox per allowed value; checking one unchecks the others. */
   const choiceControl = (rule: Rule, choices: string[]) => (
       <FormGroup row>
         {choices.map(choice => (

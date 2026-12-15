@@ -2,10 +2,6 @@ import { Alert, Box, Typography } from "@mui/material";
 import { CheckCircleOutline, ErrorOutline, HighlightOff } from "@mui/icons-material";
 import { TestRunState } from "../../utils/testRun.ts";
 
-/**
- * US #9: the outputs of the run as they come out, each one green if it is the expected output at
- * that position or red otherwise (with the expected one), then the missing outputs and errors.
- */
 export const TestRunOutput = ({ run }: { run: TestRunState }) => {
     if (run.status === "IDLE") return null;
 

@@ -2,7 +2,6 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useSnippetsOperations} from "./queries.tsx";
 import {initialInteractiveState, InteractiveRun, InteractiveState} from "./interactive.ts";
 
-/** React binding of {@link InteractiveRun} (US #10). */
 export const useInteractiveRun = (snippetId: string, envs: Record<string, string>) => {
     const operations = useSnippetsOperations();
     const [state, setState] = useState<InteractiveState>(initialInteractiveState);
@@ -23,7 +22,6 @@ export const useInteractiveRun = (snippetId: string, envs: Record<string, string
 
     const sendInput = useCallback((value: string) => runRef.current?.sendInput(value), []);
 
-    // Unmounting (closing the detail) keeps the session so it can be resumed.
     useEffect(() => () => runRef.current?.detach(), []);
 
     return {state, start, stop, sendInput};

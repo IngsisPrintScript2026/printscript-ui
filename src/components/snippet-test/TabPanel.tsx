@@ -18,7 +18,6 @@ type TabPanelProps = {
     test?: TestCase;
     saveTest: (test: Partial<TestCase>) => Promise<void>;
     removeTest?: () => void;
-    /** Some test of the snippet is running: only one at a time (US #9). */
     locked?: boolean;
     onRunningChange?: (running: boolean) => void;
 };
@@ -40,11 +39,8 @@ export const TabPanel = ({
         envs: {}
     });
 
-    // Raw text of the env field. It must not be rebuilt from the parsed envs:
-    // a half-typed pair ("NOM") has no "=" yet and would be wiped on each key.
     const [envText, setEnvText] = useState("");
 
-    // US #9: outputs show up as the snippet prints them, marked against the expected ones
     const { state: run, run: runTest } = useTestRun();
     const running = run.status === "RUNNING";
 
@@ -151,7 +147,6 @@ export const TabPanel = ({
                             disabled={!testData.name}
                             onClick={async () => {
                                 await saveTest(testData);
-                                // The "new test" panel starts empty again for the next one
                                 if (!test) {
                                     setTestData({ name: "", inputs: [], expectedOutputs: [], envs: {} });
                                     setEnvText("");

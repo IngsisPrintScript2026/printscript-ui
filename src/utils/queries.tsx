@@ -10,7 +10,6 @@ import {
 } from './snippet.ts';
 import {SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
-// import {FakeSnippetOperations} from "./mock/fakeSnippetOperations.ts";
 import {TestCase} from "../types/TestCase.ts";
 import {FileType} from "../types/FileType.ts";
 import {Rule, RuleType} from "../types/Rule.ts";
@@ -19,38 +18,24 @@ import {useAuth0} from "@auth0/auth0-react";
 import {queryClient} from "../App.tsx";
 import {ExecSnippetInput} from "./adapters/dataAdapters.ts";
 import {HttpError} from "./httpClient.ts";
-// import {useEffect} from "react";
-
 
 let snippetOperationsInstance: SnippetOperations | null = null;
 
 export const useSnippetsOperations = () => {
   useAuth0();
 
-  // useEffect(() => {
-  //     getAccessTokenSilently()
-  //         .then(token => {
-  //             console.log(token)
-  //         })
-  //         .catch(error => console.error(error));
-  // });
-
   if (!snippetOperationsInstance) {
-    // snippetOperationsInstance = new FakeSnippetOperations(/* getAccessTokenSilently */);
     snippetOperationsInstance = new RealSnippetOperations();
   }
 
   return snippetOperationsInstance;
 }
 
-// ------------------- SNIPPETS -------------------
-
 export const useGetSnippets = (page: number = 0, pageSize: number = 10, filters?: SnippetListFilters) => {
   const snippetOperations = useSnippetsOperations()
   return useQuery<PaginatedSnippets, Error>(
       ['listSnippets', page, pageSize, filters],
       () => snippetOperations.listSnippetDescriptors(page, pageSize, filters),
-      // The previous page stays on screen while the filtered one loads.
       {keepPreviousData: true}
   );
 };
@@ -96,8 +81,6 @@ export const useUpdateSnippetById = ({onSuccess}: {onSuccess: () => void}): UseM
   );
 };
 
-// ------------------- USERS -------------------
-
 export const useGetUsers = (name: string = "", page: number = 0, pageSize: number = 10) => {
   const snippetOperations = useSnippetsOperations()
   return useQuery<PaginatedUsers, Error>(
@@ -106,10 +89,6 @@ export const useGetUsers = (name: string = "", page: number = 0, pageSize: numbe
   );
 };
 
-/**
- * US #7: users that look like the name, 10 a page; the next page is asked for when the list is
- * scrolled to the end.
- */
 export const USERS_PAGE_SIZE = 10;
 
 export const useSearchUsers = (name: string = "", enabled: boolean = true) => {
@@ -131,8 +110,6 @@ export const useShareSnippet = () => {
       ({snippetId, userId}) => snippetOperations.shareSnippet(snippetId, userId)
   );
 };
-
-// ------------------- TEST CASES -------------------
 
 export const useGetTestCases = (snippetId: string) => {
   const snippetOperations = useSnippetsOperations()
@@ -204,8 +181,6 @@ export const useTestSnippet = () => {
   );
 };
 
-// ------------------- RULES -------------------
-
 export const useGetFormatRules = () => {
   const snippetOperations = useSnippetsOperations()
   return useQuery<Rule[], Error>('formatRules', () => snippetOperations.getFormatRules());
@@ -259,8 +234,6 @@ export const useInitializeRules = ({ onSuccess }: { onSuccess?: () => void } = {
       }
   );
 };
-
-// ------------------- MISC -------------------
 
 export const useFormatSnippet = () => {
   const snippetOperations = useSnippetsOperations();

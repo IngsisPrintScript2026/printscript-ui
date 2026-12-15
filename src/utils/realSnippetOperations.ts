@@ -52,7 +52,6 @@ const adaptBackendLanguage = (l: BackendLanguage): FileType => ({
 
 const API_PREFIX: string = import.meta.env.VITE_API_PREFIX ?? '';
 
-/** The multipart body of a snippet uploaded as a file: the file plus the fields that are set. */
 const snippetForm = (file: File, fields: Record<string, string | undefined>): FormData => {
     const form = new FormData();
     form.append("file", file);
@@ -70,17 +69,12 @@ export class RealSnippetOperations implements SnippetOperations {
         this.currentSnippetId = id;
     }
 
-    // ------------------------------------------------------------
-    // SNIPPETS
-    // ------------------------------------------------------------
-
     async listSnippetDescriptors(
         page: number,
         pageSize: number,
         filters?: SnippetListFilters
     ): Promise<PaginatedSnippets> {
 
-        // US #5: the backend filters and sorts; empty filters are not sent.
         const body = {
             name: filters?.name || undefined,
             language: filters?.language || undefined,
@@ -120,7 +114,6 @@ export class RealSnippetOperations implements SnippetOperations {
         return this.adaptBackendSnippet(response);
     }
 
-    /** US #1: the file goes as multipart and the backend reads it. */
     async createSnippetFromFile(createSnippet: CreateSnippetFromFile): Promise<Snippet> {
         const form = snippetForm(createSnippet.file, {
             name: createSnippet.name,
@@ -165,7 +158,6 @@ export class RealSnippetOperations implements SnippetOperations {
         return this.adaptBackendSnippet(response);
     }
 
-    /** US #2: the file goes as multipart and the backend reads it. */
     async updateSnippetFromFile(id: string, updateSnippet: UpdateSnippetFromFile): Promise<Snippet> {
         const form = snippetForm(updateSnippet.file, {
             name: updateSnippet.name,
@@ -194,10 +186,6 @@ export class RealSnippetOperations implements SnippetOperations {
         return this.adaptBackendSnippet(response);
     }
 
-    // ------------------------------------------------------------
-    // ADAPTER
-    // ------------------------------------------------------------
-
     private adaptBackendSnippet(
         backend: BackendSnippetListItem
     ): Snippet {
@@ -223,10 +211,6 @@ export class RealSnippetOperations implements SnippetOperations {
         };
     }
 
-    // ------------------------------------------------------------
-    // USERS
-    // ------------------------------------------------------------
-
     async getUserFriends(
         name?: string,
         page?: number,
@@ -240,10 +224,6 @@ export class RealSnippetOperations implements SnippetOperations {
 
         return httpUserClient.get<PaginatedUsers>(`/users`, params);
     }
-
-    // ------------------------------------------------------------
-    // TEST CASES
-    // ------------------------------------------------------------
 
     async getTestCases(snippetId?: string): Promise<TestCase[]> {
         const id = snippetId ?? this.currentSnippetId;
@@ -295,7 +275,6 @@ export class RealSnippetOperations implements SnippetOperations {
         );
     }
 
-    /** US #9: the outputs are then read from the session's events, like an interactive run. */
     async startTestRun(testId: string, snippetId: string): Promise<TestRunStart> {
         return httpClient.post<TestRunStart>(
             `${API_PREFIX}/test/run/stream`,
@@ -320,10 +299,6 @@ export class RealSnippetOperations implements SnippetOperations {
 
         return adaptBackendTestCaseToUI(r);
     }
-
-    // ------------------------------------------------------------
-    // RULES
-    // ------------------------------------------------------------
 
     async getFormatRules(): Promise<Rule[]> {
         const data = await httpClient.get<any>(
@@ -388,18 +363,12 @@ export class RealSnippetOperations implements SnippetOperations {
         );
     }
 
-    // ------------------------------------------------------------
-    // MISC
-    // ------------------------------------------------------------
-
     async formatSnippet(snippetId: string): Promise<string> {
         const status = await httpClient.get<string>(
             `${API_PREFIX}/rules/format`,
             { snippetId }
         );
 
-        // The backend answers with a SnippetStatus; the formatted content is a
-        // separate asset, served by the download endpoint.
         if (status === 'PASSED') {
             const formatted = await this.downloadSnippet(snippetId, 'formatted');
             return formatted.text();
@@ -407,13 +376,11 @@ export class RealSnippetOperations implements SnippetOperations {
         return '';
     }
 
-    /** Only the languages the engine can run, with their versions (GET /snippet/languages). */
     async getFileTypes(): Promise<FileType[]> {
         try {
             const languages = await httpClient.get<BackendLanguage[]>(`${API_PREFIX}/snippet/languages`);
             return languages.length ? languages.map(adaptBackendLanguage) : FALLBACK_FILE_TYPES;
         } catch {
-            // Without the list the user could not create snippets: PrintScript is always there.
             return FALLBACK_FILE_TYPES;
         }
     }
@@ -437,10 +404,6 @@ export class RealSnippetOperations implements SnippetOperations {
             { version }
         );
     }
-
-    // ------------------------------------------------------------
-    // INTERACTIVE EXECUTION (US #10)
-    // ------------------------------------------------------------
 
     async startInteractive(snippetId: string, envs: Record<string, string>): Promise<{ sessionId: string }> {
         return httpClient.post<{ sessionId: string }>(`${API_PREFIX}/snippet/${snippetId}/interactive`, {envs});

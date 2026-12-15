@@ -34,8 +34,6 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
     cy.wait('@getSnippetById');
   });
 
-  // US #7: the search never lists the Cypress user itself, so share with the
-  // first user the modal lists when it opens and search them by name.
   let shareWith: string;
   const shareWithSomeone = () => {
     cy.get('[data-testid="snippet-share-button"]').click();
@@ -50,14 +48,9 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
     cy.contains('button', 'Share').click();
   };
 
-  // ─────────────────────────────────────────
-  // TESTS
-  // ─────────────────────────────────────────
-
   it('Can share a snippet', () => {
     shareWithSomeone();
 
-    // US #7: the first share is 200; sharing again with the same user is rejected (409)
     cy.wait('@shareSnippet').then(({ response }) => {
       expect(response?.statusCode).to.be.oneOf([200, 409]);
       if (response?.statusCode === 409) {

@@ -40,7 +40,6 @@ export const Navbar = () => {
             <Container maxWidth="xl">
                 <Toolbar disableGutters sx={{ display: "flex", gap: "24px" }}>
 
-                    {/* LOGO */}
                     <Typography
                         variant="h6"
                         noWrap
@@ -55,7 +54,6 @@ export const Navbar = () => {
                         Printscript
                     </Typography>
 
-                    {/* NAVIGATION BUTTONS */}
                     <Box
                         sx={{
                             flexGrow: 1,
@@ -89,9 +87,6 @@ export const Navbar = () => {
                             ))}
                     </Box>
 
-                    {/* LOGIN / LOGOUT BUTTONS */}
-                    {/* Si ya usabas SessionButtons, lo dejás así */}
-                    {/* <SessionButtons /> */}
                 </Toolbar>
             </Container>
         </AppBar>

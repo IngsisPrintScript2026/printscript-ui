@@ -65,7 +65,6 @@ export const SnippetTable = ({
   const [addModalOpened, setAddModalOpened] = useState(false);
   const [popoverOpened, setPopoverOpened] = useState(false);
   const [defaultSnippet, setDefaultSnippet] = useState<CreateSnippetWithLang>();
-  // US #1: the picked file goes as is; the backend reads it when saving
   const [snippetFile, setSnippetFile] = useState<File>();
 
   const popoverRef = useRef<HTMLButtonElement>(null);
@@ -81,7 +80,6 @@ export const SnippetTable = ({
     if (!file) return;
 
     const ext = file.name.split(".").pop();
-    // The languages may still be on their way when the file is picked right after the page loads
     const types = fileTypes ?? (await refetchFileTypes()).data ?? [];
     const fileType = getFileLanguage(types, ext);
 
@@ -103,7 +101,6 @@ export const SnippetTable = ({
     target.value = "";
   };
 
-  // Clicking the active column flips the order; another column starts ascending.
   const handleSort = (sortBy: SnippetSortBy) => {
     const flip = filters.sortBy === sortBy && filters.order === "ASC";
     handleChangeFilters({ sortBy, order: flip ? "DESC" : "ASC" });
@@ -111,9 +108,7 @@ export const SnippetTable = ({
 
   return (
       <>
-        {/* HEADER */}
         <Box display="flex" justifyContent="space-between" mb={2}>
-          {/* SEARCH */}
           <Box sx={{ background: "white", width: "30%", display: "flex" }}>
             <InputBase
                 data-testid="snippet-search-input"
@@ -126,7 +121,6 @@ export const SnippetTable = ({
             </IconButton>
           </Box>
 
-          {/* FILTERS (US #5) */}
           <Box display="flex" gap={1} alignItems="center">
             <TextField
                 select
@@ -177,7 +171,6 @@ export const SnippetTable = ({
             </TextField>
           </Box>
 
-          {/* ADD BUTTON */}
           <Button
               ref={popoverRef}
               variant="contained"
@@ -188,7 +181,6 @@ export const SnippetTable = ({
           </Button>
         </Box>
 
-        {/* TABLE */}
         <Table sx={{ borderSpacing: "0 10px", borderCollapse: "separate" }}>
           <TableHead>
             <TableRow>
@@ -245,7 +237,6 @@ export const SnippetTable = ({
           </TableFooter>
         </Table>
 
-        {/* ADD MODAL */}
         <AddSnippetModal
             open={addModalOpened}
             onClose={() => setAddModalOpened(false)}
@@ -253,7 +244,6 @@ export const SnippetTable = ({
             file={snippetFile}
         />
 
-        {/* POPOVER MENU */}
         <Menu
             anchorEl={popoverRef.current}
             open={popoverOpened}
@@ -278,7 +268,6 @@ export const SnippetTable = ({
           </MenuItem>
         </Menu>
 
-        {/* FILE INPUT */}
         <input
             hidden
             type="file"

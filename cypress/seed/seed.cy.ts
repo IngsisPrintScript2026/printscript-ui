@@ -1,14 +1,5 @@
 import '../support/commands';
 
-/**
- * Seed de datos de ejemplo vía API, logueado como el usuario de Cypress.
- * Idempotente: los snippets que ya existen (por nombre) se saltean.
- *
- *   npx cypress run --config specPattern=cypress/seed/seed.cy.ts \
- *     --env API=https://snippetdev.duckdns.org   (con CYPRESS_SHARE_WITH='auth0|...':
- *     --env convierte '|' en ',')
- */
-
 type Test = { name: string; inputs?: string[]; expectedOutputs: string[]; envs?: Record<string, string> };
 type Seed = { name: string; description: string; version: '1.0' | '1.1'; content: string; tests?: Test[]; share?: boolean };
 

@@ -23,7 +23,7 @@ describe("Home (REAL E2E + Auth0)", () => {
 
     cy.get('[data-testid^="snippet-row-"]', { timeout: 20000 })
         .should("have.length.greaterThan", 0)
-        .and("have.length.at.most", 10); // page_size of the list
+        .and("have.length.at.most", 10);
   });
 
   it("Can create snippet and find it by name", () => {
@@ -50,7 +50,6 @@ describe("Home (REAL E2E + Auth0)", () => {
         .click();
     cy.wait("@createSnippet").its("response.statusCode").should("be.lessThan", 300);
 
-    // Buscar (desde la home: al crear se abre el detalle del snippet encima)
     cy.visit("/");
     cy.get('[data-testid="snippet-search-input"] input')
         .clear()
