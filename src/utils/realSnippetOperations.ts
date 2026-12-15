@@ -4,10 +4,12 @@ import { httpClient, httpUserClient } from './httpClient';
 import {
     CompilationEnum,
     CreateSnippet,
+    CreateSnippetFromFile,
     PaginatedSnippets,
     Snippet,
     SnippetListFilters,
-    UpdateSnippet
+    UpdateSnippet,
+    UpdateSnippetFromFile
 } from './snippet';
 
 import { PaginatedUsers } from './users';
@@ -49,6 +51,16 @@ const adaptBackendLanguage = (l: BackendLanguage): FileType => ({
 });
 
 const API_PREFIX: string = import.meta.env.VITE_API_PREFIX ?? '';
+
+/** The multipart body of a snippet uploaded as a file: the file plus the fields that are set. */
+const snippetForm = (file: File, fields: Record<string, string | undefined>): FormData => {
+    const form = new FormData();
+    form.append("file", file);
+    Object.entries(fields).forEach(([key, value]) => {
+        if (value) form.append(key, value);
+    });
+    return form;
+};
 
 export class RealSnippetOperations implements SnippetOperations {
 
@@ -108,6 +120,18 @@ export class RealSnippetOperations implements SnippetOperations {
         return this.adaptBackendSnippet(response);
     }
 
+    /** US #1: the file goes as multipart and the backend reads it. */
+    async createSnippetFromFile(createSnippet: CreateSnippetFromFile): Promise<Snippet> {
+        const form = snippetForm(createSnippet.file, {
+            name: createSnippet.name,
+            description: createSnippet.description ?? "",
+            language: createSnippet.language,
+            version: createSnippet.version || DEFAULT_PRINTSCRIPT_VERSION
+        });
+        const response = await httpClient.postForm<BackendSnippetListItem>(`${API_PREFIX}/snippet/create/file`, form);
+        return this.adaptBackendSnippet(response);
+    }
+
     async getSnippetById(id: string): Promise<Snippet | undefined> {
         try {
             const response = await httpClient.get<any>(
@@ -138,6 +162,18 @@ export class RealSnippetOperations implements SnippetOperations {
             dto
         );
 
+        return this.adaptBackendSnippet(response);
+    }
+
+    /** US #2: the file goes as multipart and the backend reads it. */
+    async updateSnippetFromFile(id: string, updateSnippet: UpdateSnippetFromFile): Promise<Snippet> {
+        const form = snippetForm(updateSnippet.file, {
+            name: updateSnippet.name,
+            description: updateSnippet.description ?? "",
+            language: updateSnippet.language,
+            version: updateSnippet.version
+        });
+        const response = await httpClient.putForm<BackendSnippetListItem>(`${API_PREFIX}/snippet/${id}/update/file`, form);
         return this.adaptBackendSnippet(response);
     }
 

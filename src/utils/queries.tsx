@@ -1,5 +1,13 @@
 import {useInfiniteQuery, useMutation, UseMutationResult, useQuery} from 'react-query';
-import {CreateSnippet, PaginatedSnippets, Snippet, SnippetListFilters, UpdateSnippet} from './snippet.ts';
+import {
+  CreateSnippet,
+  CreateSnippetFromFile,
+  PaginatedSnippets,
+  Snippet,
+  SnippetListFilters,
+  UpdateSnippet,
+  UpdateSnippetFromFile
+} from './snippet.ts';
 import {SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
 // import {FakeSnippetOperations} from "./mock/fakeSnippetOperations.ts";
@@ -60,6 +68,22 @@ export const useCreateSnippet = ({onSuccess}: {onSuccess: () => void}): UseMutat
   const snippetOperations = useSnippetsOperations()
   return useMutation<Snippet, Error, CreateSnippet>(
       createSnippet => snippetOperations.createSnippet(createSnippet),
+      {onSuccess}
+  );
+};
+
+export const useCreateSnippetFromFile = ({onSuccess}: {onSuccess: () => void}): UseMutationResult<Snippet, Error, CreateSnippetFromFile> => {
+  const snippetOperations = useSnippetsOperations()
+  return useMutation<Snippet, Error, CreateSnippetFromFile>(
+      createSnippet => snippetOperations.createSnippetFromFile(createSnippet),
+      {onSuccess}
+  );
+};
+
+export const useUpdateSnippetFromFile = ({onSuccess}: {onSuccess: () => void}): UseMutationResult<Snippet, Error, { id: string; updateSnippet: UpdateSnippetFromFile }> => {
+  const snippetOperations = useSnippetsOperations()
+  return useMutation<Snippet, Error, { id: string; updateSnippet: UpdateSnippetFromFile }>(
+      ({id, updateSnippet}) => snippetOperations.updateSnippetFromFile(id, updateSnippet),
       {onSuccess}
   );
 };

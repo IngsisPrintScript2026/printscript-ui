@@ -2,7 +2,14 @@ import {InteractiveEvent, InteractiveEvents} from '../interactive';
 import {TestRunStart} from '../testRun';
 import {SnippetOperations} from '../snippetOperations'
 import {FakeSnippetStore} from './fakeSnippetStore'
-import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from '../snippet'
+import {
+  CreateSnippet,
+  CreateSnippetFromFile,
+  PaginatedSnippets,
+  Snippet,
+  UpdateSnippet,
+  UpdateSnippetFromFile
+} from '../snippet'
 import autoBind from 'auto-bind'
 import {PaginatedUsers} from "../users.ts";
 import {TestCase} from "../../types/TestCase.ts";
@@ -23,6 +30,16 @@ export class FakeSnippetOperations implements SnippetOperations {
     return new Promise(resolve => {
       setTimeout(() => resolve(this.fakeStore.createSnippet(createSnippet)), DELAY)
     })
+  }
+
+  // The mock has no backend to read the file, so it reads it here
+  async createSnippetFromFile({file, ...rest}: CreateSnippetFromFile): Promise<Snippet> {
+    const extension = file.name.split('.').pop() ?? 'pisp'
+    return this.createSnippet({...rest, extension, content: await file.text()})
+  }
+
+  async updateSnippetFromFile(id: string, {file, ...rest}: UpdateSnippetFromFile): Promise<Snippet> {
+    return this.updateSnippetById(id, {...rest, content: await file.text()})
   }
 
   getSnippetById(id: string): Promise<Snippet | undefined> {

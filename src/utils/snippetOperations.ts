@@ -1,4 +1,12 @@
-import {CreateSnippet, PaginatedSnippets, Snippet, SnippetListFilters, UpdateSnippet} from './snippet'
+import {
+  CreateSnippet,
+  CreateSnippetFromFile,
+  PaginatedSnippets,
+  Snippet,
+  SnippetListFilters,
+  UpdateSnippet,
+  UpdateSnippetFromFile
+} from './snippet'
 import {PaginatedUsers} from "./users.ts";
 import {TestCase} from "../types/TestCase.ts";
 import {TestCaseResult} from "./queries.tsx";
@@ -14,9 +22,15 @@ export interface SnippetOperations extends InteractiveApi, TestRunApi {
 
   createSnippet(createSnippet: CreateSnippet): Promise<Snippet>
 
+  /** US #1: uploads the file; the backend reads it. */
+  createSnippetFromFile(createSnippet: CreateSnippetFromFile): Promise<Snippet>
+
   getSnippetById(id: string): Promise<Snippet | undefined>
 
   updateSnippetById(id: string, updateSnippet: UpdateSnippet): Promise<Snippet>
+
+  /** US #2: uploads the file; the backend reads it. */
+  updateSnippetFromFile(id: string, updateSnippet: UpdateSnippetFromFile): Promise<Snippet>
 
   getUserFriends(name?: string,page?: number,pageSize?: number): Promise<PaginatedUsers>
 

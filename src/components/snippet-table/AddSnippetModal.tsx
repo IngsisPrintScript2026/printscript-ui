@@ -22,7 +22,7 @@ import "prismjs/themes/prism-okaidia.css";
 
 import { CreateSnippet, CreateSnippetWithLang } from "../../utils/snippet";
 import { ModalWrapper } from "../common/ModalWrapper";
-import { useCreateSnippet, useGetFileTypes } from "../../utils/queries";
+import { useCreateSnippet, useCreateSnippetFromFile, useGetFileTypes } from "../../utils/queries";
 import { queryClient } from "../../App";
 import { errorMessage } from "../../utils/httpClient";
 import { DEFAULT_PRINTSCRIPT_VERSION, versionsOf } from "../../utils/versions";
@@ -31,12 +31,15 @@ type AddSnippetModalProps = {
     open: boolean;
     onClose: () => void;
     defaultSnippet?: CreateSnippetWithLang;
+    /** US #1: a snippet loaded from a file; its content is read by the backend when saving. */
+    file?: File;
 };
 
 export const AddSnippetModal = ({
                                     open,
                                     onClose,
-                                    defaultSnippet
+                                    defaultSnippet,
+                                    file
                                 }: AddSnippetModalProps) => {
     const [language, setLanguage] = useState(defaultSnippet?.language ?? "printscript");
     const [code, setCode] = useState(defaultSnippet?.content ?? "");
@@ -45,9 +48,13 @@ export const AddSnippetModal = ({
     const [description, setDescription] = useState(defaultSnippet?.description ?? "");
     const [error, setError] = useState<string | null>(null);
 
-    const { mutateAsync: createSnippet, isLoading } = useCreateSnippet({
+    const { mutateAsync: createSnippet, isLoading: creatingFromText } = useCreateSnippet({
         onSuccess: () => queryClient.invalidateQueries(["listSnippets"]),
     });
+    const { mutateAsync: createSnippetFromFile, isLoading: creatingFromFile } = useCreateSnippetFromFile({
+        onSuccess: () => queryClient.invalidateQueries(["listSnippets"]),
+    });
+    const isLoading = creatingFromText || creatingFromFile;
 
     const { data: fileTypes } = useGetFileTypes();
     // The versions of the chosen language, as the engine reports them
@@ -71,7 +78,12 @@ export const AddSnippetModal = ({
 
         setError(null);
         try {
-            await createSnippet(newSnippet);
+            if (file) {
+                const { name, description, version, language } = newSnippet;
+                await createSnippetFromFile({ name, description, version, language, file });
+            } else {
+                await createSnippet(newSnippet);
+            }
             onClose();
         } catch (err) {
             // Invalid snippet (422): keep the modal open and show the rule, line and column
@@ -97,7 +109,7 @@ export const AddSnippetModal = ({
 
                 <Button
                     data-testid="save-snippet-button"
-                    disabled={!snippetName || !code || !language || isLoading}
+                    disabled={!snippetName || (!file && !code) || !language || isLoading}
                     variant="contained"
                     onClick={handleCreateSnippet}
                 >
@@ -171,8 +183,13 @@ export const AddSnippetModal = ({
                     ))}
                 </Select>
 
-                {/* CODE */}
+                {/* CODE: typed here, or read by the backend from the uploaded file */}
                 <InputLabel>Code Snippet</InputLabel>
+                {file ? (
+                    <Alert severity="info" data-testid="snippet-file-name">
+                        The code is read from <strong>{file.name}</strong> when you save
+                    </Alert>
+                ) : (
                 <Box sx={{ background: "black", borderRadius: 2 }}>
                     {/* SOLO PARA TESTS */}
                     <textarea
@@ -198,6 +215,7 @@ export const AddSnippetModal = ({
                         }}
                     />
                 </Box>
+                )}
             </Box>
         </ModalWrapper>
     );

@@ -38,7 +38,7 @@ import {
     useGetFileTypes,
     useGetSnippetById,
     useShareSnippet,
-    useUpdateSnippetById
+    useUpdateSnippetById, useUpdateSnippetFromFile
 } from "../utils/queries.tsx";
 
 import { Bòx } from "../components/snippet-table/SnippetBox.tsx";
@@ -108,14 +108,17 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
     const { mutate: formatSnippet, isLoading: isFormatLoading, data: formatted } =
         useFormatSnippet();
 
-    const { mutate: updateSnippet, isLoading: saving } =
-        useUpdateSnippetById({
-            onSuccess: () => {
-                queryClient.invalidateQueries(["snippet", id]);
-                // The list shows the name and language too
-                queryClient.invalidateQueries(["listSnippets"]);
-            }
-        });
+    const afterUpdate = () => {
+        queryClient.invalidateQueries(["snippet", id]);
+        // The list shows the name and language too
+        queryClient.invalidateQueries(["listSnippets"]);
+    };
+    const { mutate: updateSnippet, isLoading: savingText } =
+        useUpdateSnippetById({ onSuccess: afterUpdate });
+    // US #2: the file goes as is and the backend reads it
+    const { mutate: updateSnippetFromFile, isLoading: uploading } =
+        useUpdateSnippetFromFile({ onSuccess: afterUpdate });
+    const saving = savingText || uploading;
 
     useEffect(() => {
         if (!snippet) return;
@@ -266,23 +269,23 @@ export const SnippetDetail = ({ id, handleCloseModal }: SnippetDetailProps) => {
                             type="file"
                             hidden
                             data-testid="snippet-upload-input"
-                            onChange={async e => {
+                            onChange={e => {
                                 const file = e.target.files?.[0];
                                 e.target.value = "";
                                 if (!file || !snippet) return;
-                                const content = await file.text();
                                 setSaveError(null);
-                                updateSnippet({
+                                updateSnippetFromFile({
                                     id,
                                     updateSnippet: {
                                         name: name.trim() || snippet.name,
                                         description: description.trim(),
                                         language,
                                         version,
-                                        content
+                                        file
                                     }
                                 }, {
-                                    onSuccess: () => setCode(content),
+                                    // The backend answers with the content it read from the file
+                                    onSuccess: (updated) => setCode(updated.content),
                                     onError: (err) => setSaveError(errorMessage(err, "Could not update the snippet from the file"))
                                 });
                             }}

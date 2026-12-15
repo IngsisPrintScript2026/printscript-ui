@@ -36,9 +36,9 @@ export class HttpClient {
   ): Promise<T> {
     const url = `${this.baseURL}${endpoint}`;
     
-    const defaultHeaders: HeadersInit = {
-      'Content-Type': 'application/json',
-    };
+    // A FormData body needs the browser to set its multipart Content-Type (with the boundary)
+    const defaultHeaders: Record<string, string> =
+        options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' };
 
     const token = await getToken();
     if (token) {
@@ -92,6 +92,15 @@ export class HttpClient {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  }
+
+  /** multipart/form-data, for uploading files. */
+  async postForm<T>(endpoint: string, form: FormData): Promise<T> {
+    return this.request<T>(endpoint, { method: 'POST', body: form });
+  }
+
+  async putForm<T>(endpoint: string, form: FormData): Promise<T> {
+    return this.request<T>(endpoint, { method: 'PUT', body: form });
   }
 
   async put<T>(endpoint: string, body?: any, params?: Record<string, any>): Promise<T> {

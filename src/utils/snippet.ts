@@ -28,6 +28,12 @@ export type UpdateSnippet = {
   content: string
 }
 
+/** US #1: the snippet goes as a file and the backend reads its content. */
+export type CreateSnippetFromFile = Omit<CreateSnippet, 'content' | 'extension'> & { file: File }
+
+/** US #2: same as an update, with the content read by the backend from the file. */
+export type UpdateSnippetFromFile = Omit<UpdateSnippet, 'content'> & { file: File }
+
 export type Snippet = CreateSnippet & {
   id: string
 } & SnippetStatus
