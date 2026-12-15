@@ -1,4 +1,5 @@
 import {getToken} from "../auth/tokenProvider.ts";
+import {getConfig} from "../config/runtimeConfig.ts";
 
 export interface HttpError {
   status: number;
@@ -19,10 +20,14 @@ export function withQuery(endpoint: string, params?: Record<string, unknown>): s
 }
 
 export class HttpClient {
-  private baseURL: string;
+  private readonly resolveBaseURL: () => string;
 
-  constructor(baseURL: string) {
-    this.baseURL = baseURL;
+  constructor(resolveBaseURL: () => string) {
+    this.resolveBaseURL = resolveBaseURL;
+  }
+
+  private get baseURL(): string {
+    return this.resolveBaseURL();
   }
 
   private async request<T>(
@@ -152,8 +157,8 @@ export class HttpClient {
 }
 
 
-export const httpClient = new HttpClient(import.meta.env.VITE_API_BASE_URL);
-export const httpUserClient = new HttpClient(import.meta.env.VITE_API_USER_BASE_URL);
+export const httpClient = new HttpClient(() => getConfig().apiBaseUrl);
+export const httpUserClient = new HttpClient(() => getConfig().apiUserBaseUrl);
 
 
 export const errorMessage = (err: unknown, fallback = "Something went wrong"): string => {

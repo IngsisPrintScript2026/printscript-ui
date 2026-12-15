@@ -1,0 +1,8 @@
+{
+  "auth0Domain": "dev-3xpqpzjayt0s15u2.us.auth0.com",
+  "auth0ClientId": "4NjVqmMAtP5foipzvQGFvwO7Afv5vGDW",
+  "auth0Audience": "https://snippet-search-ingsis",
+  "apiBaseUrl": "http://localhost:8000/snippet-service",
+  "apiUserBaseUrl": "http://localhost:8000/auth",
+  "apiPrefix": ""
+}

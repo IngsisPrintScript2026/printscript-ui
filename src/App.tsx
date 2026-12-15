@@ -11,6 +11,7 @@ import {
     withAuthenticationRequired
 } from '@auth0/auth0-react';
 import CallbackScreen from "./screens/Callback.tsx";
+import {getConfig} from "./config/runtimeConfig.ts";
 
 const ProtectedApp = withAuthenticationRequired(() => {
     const { getAccessTokenSilently } = useAuth0();
@@ -18,7 +19,7 @@ const ProtectedApp = withAuthenticationRequired(() => {
     registerTokenGetter(async () => {
         return await getAccessTokenSilently({
             authorizationParams: {
-                audience: "https://snippet-search-ingsis",
+                audience: getConfig().auth0Audience,
             },
         });
     });
@@ -43,16 +44,15 @@ const router = createBrowserRouter([
 export const queryClient = new QueryClient();
 
 const App = () => {
-    console.log("AUTH0 DOMAIN:", import.meta.env.VITE_AUTH0_DOMAIN);
-    console.log("AUTH0 CLIENT:", import.meta.env.VITE_AUTH0_CLIENT_ID);
+    const config = getConfig();
     return (
 
         <Auth0Provider
-            clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
-            domain={import.meta.env.VITE_AUTH0_DOMAIN}
+            clientId={config.auth0ClientId}
+            domain={config.auth0Domain}
             authorizationParams={{
                 redirect_uri: window.location.origin + "/callback",
-                audience: "https://snippet-search-ingsis",
+                audience: config.auth0Audience,
                 scope: "openid profile email offline_access",
             }}
             cacheLocation="localstorage"
@@ -65,4 +65,4 @@ const App = () => {
     );
 };
 
-export default App;
+export default App;

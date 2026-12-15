@@ -1,5 +1,6 @@
 import { SnippetOperations } from './snippetOperations';
 import { httpClient, httpUserClient } from './httpClient';
+import { getConfig } from '../config/runtimeConfig';
 
 import {
     CompilationEnum,
@@ -50,7 +51,7 @@ const adaptBackendLanguage = (l: BackendLanguage): FileType => ({
     defaultVersion: l.defaultVersion ?? l.versions[l.versions.length - 1],
 });
 
-const API_PREFIX: string = import.meta.env.VITE_API_PREFIX ?? '';
+const apiPrefix = (): string => getConfig().apiPrefix;
 
 const snippetForm = (file: File, fields: Record<string, string | undefined>): FormData => {
     const form = new FormData();
@@ -85,7 +86,7 @@ export class RealSnippetOperations implements SnippetOperations {
         };
 
         const response = await httpClient.post<BackendPaginatedSnippets>(
-            `${API_PREFIX}/snippet/filter?page=${page}&page_size=${pageSize}`,
+            `${apiPrefix()}/snippet/filter?page=${page}&page_size=${pageSize}`,
             body
         );
 
@@ -107,7 +108,7 @@ export class RealSnippetOperations implements SnippetOperations {
         };
 
         const response = await httpClient.post<any>(
-            `${API_PREFIX}/snippet/create/text`,
+            `${apiPrefix()}/snippet/create/text`,
             dto
         );
 
@@ -121,14 +122,14 @@ export class RealSnippetOperations implements SnippetOperations {
             language: createSnippet.language,
             version: createSnippet.version || DEFAULT_PRINTSCRIPT_VERSION
         });
-        const response = await httpClient.postForm<BackendSnippetListItem>(`${API_PREFIX}/snippet/create/file`, form);
+        const response = await httpClient.postForm<BackendSnippetListItem>(`${apiPrefix()}/snippet/create/file`, form);
         return this.adaptBackendSnippet(response);
     }
 
     async getSnippetById(id: string): Promise<Snippet | undefined> {
         try {
             const response = await httpClient.get<any>(
-                `${API_PREFIX}/snippet/${id}`
+                `${apiPrefix()}/snippet/${id}`
             );
             return this.adaptBackendSnippet(response);
         } catch (err: any) {
@@ -151,7 +152,7 @@ export class RealSnippetOperations implements SnippetOperations {
         };
 
         const response = await httpClient.put<any>(
-            `${API_PREFIX}/snippet/${id}/update/text`,
+            `${apiPrefix()}/snippet/${id}/update/text`,
             dto
         );
 
@@ -165,12 +166,12 @@ export class RealSnippetOperations implements SnippetOperations {
             language: updateSnippet.language,
             version: updateSnippet.version
         });
-        const response = await httpClient.putForm<BackendSnippetListItem>(`${API_PREFIX}/snippet/${id}/update/file`, form);
+        const response = await httpClient.putForm<BackendSnippetListItem>(`${apiPrefix()}/snippet/${id}/update/file`, form);
         return this.adaptBackendSnippet(response);
     }
 
     async deleteSnippet(id: string): Promise<string> {
-        await httpClient.delete(`${API_PREFIX}/snippet/${id}`);
+        await httpClient.delete(`${apiPrefix()}/snippet/${id}`);
         return id;
     }
 
@@ -179,7 +180,7 @@ export class RealSnippetOperations implements SnippetOperations {
         if (!userId) throw new Error("userId requerido");
 
         const response = await httpClient.put<any>(
-            `${API_PREFIX}/snippet/${snippetId}/share`,
+            `${apiPrefix()}/snippet/${snippetId}/share`,
             { userId, action: "READ" }
         );
 
@@ -229,7 +230,7 @@ export class RealSnippetOperations implements SnippetOperations {
         const id = snippetId ?? this.currentSnippetId;
 
         const data = await httpClient.get<BackendTestCase[]>(
-            `${API_PREFIX}/test`,
+            `${apiPrefix()}/test`,
             { snippetId: id }
         );
 
@@ -250,7 +251,7 @@ export class RealSnippetOperations implements SnippetOperations {
         };
 
         const r = await httpClient.post<BackendTestCase>(
-            `${API_PREFIX}/test/create`,
+            `${apiPrefix()}/test/create`,
             dto
         );
 
@@ -259,7 +260,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async removeTestCase(id: string): Promise<string> {
         await httpClient.delete(
-            `${API_PREFIX}/test`,
+            `${apiPrefix()}/test`,
             { testId: id }
         );
         return id;
@@ -267,7 +268,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async testSnippet(testCase: Partial<TestCase>): Promise<TestCaseResult> {
         return httpClient.post<TestCaseResult>(
-            `${API_PREFIX}/test/run`,
+            `${apiPrefix()}/test/run`,
             {
                 testCaseId: testCase.testId,
                 snippetId: testCase.snippetId
@@ -277,7 +278,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async startTestRun(testId: string, snippetId: string): Promise<TestRunStart> {
         return httpClient.post<TestRunStart>(
-            `${API_PREFIX}/test/run/stream`,
+            `${apiPrefix()}/test/run/stream`,
             { testCaseId: testId, snippetId }
         );
     }
@@ -293,7 +294,7 @@ export class RealSnippetOperations implements SnippetOperations {
         };
 
         const r = await httpClient.put<BackendTestCase>(
-            `${API_PREFIX}/test/update`,
+            `${apiPrefix()}/test/update`,
             dto
         );
 
@@ -302,7 +303,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async getFormatRules(): Promise<Rule[]> {
         const data = await httpClient.get<any>(
-            `${API_PREFIX}/rules`,
+            `${apiPrefix()}/rules`,
             { type: 'FORMATTING' }
         );
 
@@ -312,7 +313,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async getLintingRules(): Promise<Rule[]> {
         const data = await httpClient.get<any>(
-            `${API_PREFIX}/rules`,
+            `${apiPrefix()}/rules`,
             { type: 'LINT' }
         );
 
@@ -328,7 +329,7 @@ export class RealSnippetOperations implements SnippetOperations {
         }));
 
         return httpClient.put<Rule[]>(
-            `${API_PREFIX}/rules/update`,
+            `${apiPrefix()}/rules/update`,
             payload
         );
     }
@@ -341,31 +342,31 @@ export class RealSnippetOperations implements SnippetOperations {
         }));
 
         return httpClient.put<Rule[]>(
-            `${API_PREFIX}/rules/update`,
+            `${apiPrefix()}/rules/update`,
             payload
         );
     }
 
     async createRule(type: RuleType, name: string, value: string): Promise<Rule> {
         const query = new URLSearchParams({ name, value, type }).toString();
-        const created = await httpClient.post<BackendRule>(`${API_PREFIX}/rules?${query}`, {});
+        const created = await httpClient.post<BackendRule>(`${apiPrefix()}/rules?${query}`, {});
         return adaptBackendRuleToUI(created);
     }
 
     async deleteRule(id: string): Promise<void> {
-        await httpClient.delete(`${API_PREFIX}/rules/${id}`);
+        await httpClient.delete(`${apiPrefix()}/rules/${id}`);
     }
 
     async initializeRules(): Promise<void> {
         await httpClient.post(
-            `${API_PREFIX}/rules/initialize`,
+            `${apiPrefix()}/rules/initialize`,
             {}
         );
     }
 
     async formatSnippet(snippetId: string): Promise<string> {
         const status = await httpClient.get<string>(
-            `${API_PREFIX}/rules/format`,
+            `${apiPrefix()}/rules/format`,
             { snippetId }
         );
 
@@ -378,7 +379,7 @@ export class RealSnippetOperations implements SnippetOperations {
 
     async getFileTypes(): Promise<FileType[]> {
         try {
-            const languages = await httpClient.get<BackendLanguage[]>(`${API_PREFIX}/snippet/languages`);
+            const languages = await httpClient.get<BackendLanguage[]>(`${apiPrefix()}/snippet/languages`);
             return languages.length ? languages.map(adaptBackendLanguage) : FALLBACK_FILE_TYPES;
         } catch {
             return FALLBACK_FILE_TYPES;
@@ -391,7 +392,7 @@ export class RealSnippetOperations implements SnippetOperations {
         envs: Record<string, string>
     ): Promise<RunSnippetResponse> {
         return httpClient.post(
-            `${API_PREFIX}/snippet/${snippetId}/execute`,
+            `${apiPrefix()}/snippet/${snippetId}/execute`,
             { inputs, envs }
         );
     }
@@ -400,20 +401,20 @@ export class RealSnippetOperations implements SnippetOperations {
         version: "original" | "formatted"
     ): Promise<Blob> {
         return httpClient.getBlob(
-            `${API_PREFIX}/snippet/${snippetId}/download`,
+            `${apiPrefix()}/snippet/${snippetId}/download`,
             { version }
         );
     }
 
     async startInteractive(snippetId: string, envs: Record<string, string>): Promise<{ sessionId: string }> {
-        return httpClient.post<{ sessionId: string }>(`${API_PREFIX}/snippet/${snippetId}/interactive`, {envs});
+        return httpClient.post<{ sessionId: string }>(`${apiPrefix()}/snippet/${snippetId}/interactive`, {envs});
     }
 
     async getInteractiveEvents(sessionId: string, from: number): Promise<InteractiveEvents> {
-        return httpClient.get<InteractiveEvents>(`${API_PREFIX}/snippet/interactive/${sessionId}/events`, {from});
+        return httpClient.get<InteractiveEvents>(`${apiPrefix()}/snippet/interactive/${sessionId}/events`, {from});
     }
 
     async sendInteractiveInput(sessionId: string, value: string, index: number): Promise<void> {
-        await httpClient.post(`${API_PREFIX}/snippet/interactive/${sessionId}/input`, {value, index});
+        await httpClient.post(`${apiPrefix()}/snippet/interactive/${sessionId}/input`, {value, index});
     }
 }

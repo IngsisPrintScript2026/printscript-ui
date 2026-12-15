@@ -60,11 +60,35 @@ npm run cypress
 This application uses https://www.npmjs.com/package/@auth0/auth0-react library for Auth0 integration, to enable it you need to change:
 * Uncomment autologin in [App.tsx](src/App.tsx)
 * Uncomment token retrieval for operations [queries.tsx](src/utils/queries.tsx) 
-* Create a `.env` file with the required env vars:
+* Local development (`npm run dev`) reads the config from a `.env` file:
 ```
 VITE_AUTH0_DOMAIN=<domain>
 VITE_AUTH0_CLIENT_ID=<client_id>
+VITE_AUTH0_AUDIENCE=<audience>
+VITE_API_BASE_URL=<snippet service url>
+VITE_API_USER_BASE_URL=<auth service url>
+VITE_API_PREFIX=
 ```
+
+## Runtime config (Docker image)
+
+The Docker image has no environment config inside: the same image runs in dev and prod.
+On startup the app fetches `/config.json` (see [runtimeConfig.ts](src/config/runtimeConfig.ts)),
+which the environment mounts into `/usr/share/nginx/html/config.json`:
+
+```json
+{
+  "auth0Domain": "<domain>",
+  "auth0ClientId": "<client_id>",
+  "auth0Audience": "<audience>",
+  "apiBaseUrl": "<snippet service url>",
+  "apiUserBaseUrl": "<auth service url>",
+  "apiPrefix": ""
+}
+```
+
+* Locally: `docker compose up` mounts [config.local.json](config.local.json).
+* Dev/prod: `snippet-searcher-infra/ui-config/<env>.json`, mounted as a Swarm config.
 
 If you get 401 loop when getting token:
 * Change application type in Auth0 to "Regular Web Application"
