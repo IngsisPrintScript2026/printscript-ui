@@ -15,6 +15,9 @@ export const ModalWrapper = ({open, onClose,children}: { open: boolean, onClose:
           padding: '32px',
           borderRadius: '8px',
           width: '50%',
+          // On short screens the content scrolls instead of leaving the buttons out of reach
+          maxHeight: '90vh',
+          overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
           gap: '16px'

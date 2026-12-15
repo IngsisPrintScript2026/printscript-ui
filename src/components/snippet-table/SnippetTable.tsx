@@ -65,6 +65,8 @@ export const SnippetTable = ({
   const [addModalOpened, setAddModalOpened] = useState(false);
   const [popoverOpened, setPopoverOpened] = useState(false);
   const [defaultSnippet, setDefaultSnippet] = useState<CreateSnippetWithLang>();
+  // US #1: the picked file goes as is; the backend reads it when saving
+  const [snippetFile, setSnippetFile] = useState<File>();
 
   const popoverRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,25 +74,27 @@ export const SnippetTable = ({
   const { page, page_size, count, handleChangePageSize, handleGoToPage } =
       usePaginationContext();
   const { createSnackbar } = useSnackbarContext();
-  const { data: fileTypes } = useGetFileTypes();
+  const { data: fileTypes, refetch: refetchFileTypes } = useGetFileTypes();
 
   const loadFileSnippet = async (target: EventTarget & HTMLInputElement) => {
     const file = target.files?.[0];
     if (!file) return;
 
     const ext = file.name.split(".").pop();
-    const fileType = getFileLanguage(fileTypes ?? [], ext);
+    // The languages may still be on their way when the file is picked right after the page loads
+    const types = fileTypes ?? (await refetchFileTypes()).data ?? [];
+    const fileType = getFileLanguage(types, ext);
 
     if (!fileType) {
       createSnackbar("error", `File type ${ext} not supported`);
       return;
     }
 
-    const content = await file.text();
+    setSnippetFile(file);
     setDefaultSnippet({
       name: file.name.replace(/\.[^/.]+$/, ""),
-      content,
-      version: versionsOf(fileTypes, fileType.language).defaultVersion,
+      content: "",
+      version: versionsOf(types, fileType.language).defaultVersion,
       language: fileType.language,
       extension: fileType.extension
     });
@@ -246,6 +250,7 @@ export const SnippetTable = ({
             open={addModalOpened}
             onClose={() => setAddModalOpened(false)}
             defaultSnippet={defaultSnippet}
+            file={snippetFile}
         />
 
         {/* POPOVER MENU */}
@@ -258,6 +263,7 @@ export const SnippetTable = ({
               data-testid="menu-create-snippet"
               onClick={() => {
                 setPopoverOpened(false);
+                setSnippetFile(undefined);
                 setAddModalOpened(true);
               }}
           >
