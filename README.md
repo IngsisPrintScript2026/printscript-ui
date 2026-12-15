@@ -87,8 +87,11 @@ which the environment mounts into `/usr/share/nginx/html/config.json`:
 }
 ```
 
-* Locally: `docker compose up` mounts [config.local.json](config.local.json).
+* Locally: use `npm run dev`. `docker compose up` mounts [config.local.json](config.local.json), but the image has no SPA fallback of its own, so only `/` works there.
 * Dev/prod: `snippet-searcher-infra/ui-config/<env>.json`, mounted as a Swarm config.
+
+There is no nginx config in this repo: in dev/prod the image runs as the `reverse-proxy`
+service, with `snippet-searcher-infra/nginx/<env>.conf` (SPA fallback, caching, HTTPS and API routes).
 
 If you get 401 loop when getting token:
 * Change application type in Auth0 to "Regular Web Application"
