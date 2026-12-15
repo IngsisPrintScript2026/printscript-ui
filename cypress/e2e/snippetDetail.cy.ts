@@ -34,23 +34,30 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
     cy.wait('@getSnippetById');
   });
 
+  // US #7: the search never lists the Cypress user itself, so share with the
+  // first user the modal lists when it opens and search them by name.
+  let shareWith: string;
+  const shareWithSomeone = (pickUser: boolean) => {
+    cy.get('[data-testid="snippet-share-button"]').click();
+    if (pickUser) {
+      cy.wait('@getUsers').its('response.body.users').then((users: { name: string }[]) => {
+        expect(users, 'another user to share with').to.not.be.empty;
+        shareWith = users[0].name;
+      });
+    }
+    cy.then(() => {
+      cy.contains("Type the user's name").parent().find('input').clear().type(shareWith, { delay: 20 });
+      cy.contains('[role="listbox"] [role="option"]', shareWith, { timeout: 10000 }).click();
+    });
+    cy.contains('button', 'Share').click();
+  };
+
   // ─────────────────────────────────────────
   // TESTS
   // ─────────────────────────────────────────
 
   it('Can share a snippet', () => {
-    cy.get('[data-testid="snippet-share-button"]').click();
-
-    cy.contains("Type the user's name")
-        .parent()
-        .find('input')
-        .type('test', { delay: 50 });
-
-    cy.wait('@getUsers');
-
-    cy.get('[role="listbox"] [role="option"]').first().click();
-
-    cy.contains('button', 'Share').click();
+    shareWithSomeone(true);
 
     // US #7: the first share is 200; sharing again with the same user is rejected (409)
     cy.wait('@shareSnippet').then(({ response }) => {
@@ -64,11 +71,7 @@ describe('Add snippet tests (LOCAL + Auth0)', () => {
 
   it('Cannot share twice with the same user', () => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      cy.get('[data-testid="snippet-share-button"]').click();
-      cy.contains("Type the user's name").parent().find('input').type('test', { delay: 50 });
-      cy.wait('@getUsers');
-      cy.get('[role="listbox"] [role="option"]').first().click();
-      cy.contains('button', 'Share').click();
+      shareWithSomeone(attempt === 0);
       cy.wait('@shareSnippet');
       // A rejected share keeps the modal open with the reason: close it for the next attempt
       cy.get('body').then(($body) => {

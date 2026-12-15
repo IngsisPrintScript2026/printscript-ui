@@ -28,14 +28,17 @@ describe('Snippet tests (US 8, 9 and 16)', () => {
     if (headers && snippetId) deleteSnippet(headers, snippetId);
   });
 
+  // The detail behind the dialog also has a "Name" field: look only inside the dialog
+  const testModal = () => cy.contains('h5', 'Test snippet').parent();
+
   it('US 8 and 9: creates a test in the UI and runs it, streaming its outputs', () => {
     cy.intercept('POST', '**/test/create').as('createTest');
     cy.intercept('POST', '**/test/run/stream').as('runTest');
 
     cy.get('[data-testid="snippet-test-button"]').click();
     cy.contains('Test snippet').should('be.visible');
-    cy.contains('label', 'Name').parent().find('input').type('imprime hola');
-    cy.contains('label', 'Expected Outputs').parent().find('input').type('hola{enter}');
+    testModal().contains('label', 'Name').parent().find('input').type('imprime hola');
+    testModal().contains('label', 'Expected Outputs').parent().find('input').type('hola{enter}');
     cy.contains('button', 'Save').click();
     cy.wait('@createTest').its('response.statusCode').should('eq', 200);
 
@@ -55,8 +58,8 @@ describe('Snippet tests (US 8, 9 and 16)', () => {
     cy.get('[data-testid="snippet-test-button"]').click();
     cy.contains('[role="tab"]', 'imprime hola').should('be.visible');
     cy.get('[role="tab"]').last().click();
-    cy.contains('label', 'Name').parent().find('input:visible').type('espera chau');
-    cy.contains('label', 'Expected Outputs').parent().find('input:visible').type('chau{enter}');
+    testModal().contains('label', 'Name').parent().find('input:visible').type('espera chau');
+    testModal().contains('label', 'Expected Outputs').parent().find('input:visible').type('chau{enter}');
     cy.contains('button', 'Save').click();
     cy.wait('@createTest').its('response.statusCode').should('eq', 200);
 

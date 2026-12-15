@@ -25,7 +25,7 @@ describe("Add snippet tests (REAL E2E)", () => {
         .type("Some snippet name");
 
     cy.get('[data-testid="snippet-language-select"]').click();
-    cy.get('ul[role="listbox"]').contains("Printscript").click();
+    cy.get('[data-testid="menu-option-printscript"]').click();
 
     cy.get('[data-testid="add-snippet-code-textarea"]')
         .should("exist")

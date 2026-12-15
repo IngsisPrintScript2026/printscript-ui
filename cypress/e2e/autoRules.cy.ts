@@ -25,6 +25,11 @@ describe('Automatic formatting and linting (US 12 and 15)', () => {
   const setRule = (type: 'LINT' | 'FORMATTING', name: string, value: string) => {
     rule(type, name).then((r) => {
       restore.push({ ruleId: r.id, value: r.value, active: r.active });
+      if (r.active && r.value === value) {
+        // Already like that: turn it off first so that saving from the UI is a real change
+        cy.request({ method: 'PUT', url: `${api()}/rules/update`, headers,
+          body: [{ ruleId: r.id, value: r.value, active: false }] });
+      }
       cy.intercept('PUT', '**/rules/update').as('saveRules');
       cy.visit('/rules');
       const toggle = () => cy.get(`[aria-label="Activar ${name}"]`);
